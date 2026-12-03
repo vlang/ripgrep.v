@@ -21,11 +21,11 @@ import sync.arc
 
 /// IgnoreMatch represents information about where a match came from when using
 /// the `Ignore` matcher.
-pub struct IgnoreMatch[^a] implements IClone {
+pub struct IgnoreMatch['a] implements IClone {
 	kind           IgnoreMatchInner
-	override_glob  ?OverrideGlob[^a]
-	gitignore_glob ?GitignoreGlobRef[^a]
-	types_glob     ?TypesGlob[^a]
+	override_glob  ?OverrideGlob['a]
+	gitignore_glob ?GitignoreGlobRef['a]
+	types_glob     ?TypesGlob['a]
 }
 
 /// IgnoreMatchInner describes precisely where the match information came from.
@@ -37,48 +37,48 @@ enum IgnoreMatchInner {
 	hidden
 }
 
-fn IgnoreMatch.overrides[^a](x OverrideGlob[^a]) IgnoreMatch[^a] {
-	return IgnoreMatch[^a]{
+fn IgnoreMatch.overrides['a](x OverrideGlob['a]) IgnoreMatch['a] {
+	return IgnoreMatch['a]{
 		kind:          .override_
 		override_glob: x
 	}
 }
 
-fn IgnoreMatch.gitignore[^a](x GitignoreGlobRef[^a]) IgnoreMatch[^a] {
-	return IgnoreMatch[^a]{
+fn IgnoreMatch.gitignore['a](x GitignoreGlobRef['a]) IgnoreMatch['a] {
+	return IgnoreMatch['a]{
 		kind:           .gitignore
 		gitignore_glob: x
 	}
 }
 
-fn IgnoreMatch.types[^a](x TypesGlob[^a]) IgnoreMatch[^a] {
-	return IgnoreMatch[^a]{
+fn IgnoreMatch.types['a](x TypesGlob['a]) IgnoreMatch['a] {
+	return IgnoreMatch['a]{
 		kind:       .types
 		types_glob: x
 	}
 }
 
-fn IgnoreMatch.hidden[^a]() IgnoreMatch[^a] {
-	return IgnoreMatch[^a]{
+fn IgnoreMatch.hidden['a]() IgnoreMatch['a] {
+	return IgnoreMatch['a]{
 		kind: .hidden
 	}
 }
 
-fn match_from_override[^a](m Match[OverrideGlob[^a]]) Match[IgnoreMatch[^a]] {
+fn match_from_override['a](m Match[OverrideGlob['a]]) Match[IgnoreMatch['a]] {
 	return m.map(IgnoreMatch.overrides)
 }
 
-fn match_from_gitignore[^a](m Match[GitignoreGlobRef[^a]]) Match[IgnoreMatch[^a]] {
+fn match_from_gitignore['a](m Match[GitignoreGlobRef['a]]) Match[IgnoreMatch['a]] {
 	return m.map(IgnoreMatch.gitignore)
 }
 
-fn match_from_types[^a](m Match[TypesGlob[^a]]) Match[IgnoreMatch[^a]] {
+fn match_from_types['a](m Match[TypesGlob['a]]) Match[IgnoreMatch['a]] {
 	return m.map(IgnoreMatch.types)
 }
 
 // V-specific: this constructs only the empty match, so it carries no borrowed
 // payload at runtime. It avoids a V2 local inference fallback for
-// `Match[IgnoreMatch[^a]]{}` while preserving the translated control flow.
+// `Match[IgnoreMatch['a]]{}` while preserving the translated control flow.
 fn ignore_match_none() Match[IgnoreMatch] {
 	return Match[IgnoreMatch]{}
 }
@@ -135,7 +135,7 @@ mut:
 // parent_node returns a shared borrow of the parent node, or none at the root.
 // The borrow is tied to the caller's lifetime because the whole node chain is
 // kept alive by the originating `Ignore`.
-fn (node &^a IgnoreNode) parent_node[^a]() ?&^a IgnoreNode {
+fn (node &'a IgnoreNode) parent_node['a]() ?&'a IgnoreNode {
 	if node.parent.len > 0 {
 		return node.parent[0].get()
 	}
@@ -202,7 +202,7 @@ pub fn (ig &Ignore) clone() Ignore {
 	}
 }
 
-pub fn (ig &^a Ignore) path[^a]() &^a string {
+pub fn (ig &'a Ignore) path['a]() &'a string {
 	node := ig.node.get()
 	return &node.dir
 }
@@ -378,10 +378,10 @@ fn (ig &Ignore) has_any_ignore_rules() bool {
 }
 
 /// Like `matched`, but works with a directory entry instead.
-pub fn (ig &^a Ignore) matched_dir_entry[^a](dent &DirEntry) Match[IgnoreMatch[^a]] {
+pub fn (ig &'a Ignore) matched_dir_entry['a](dent &DirEntry) Match[IgnoreMatch['a]] {
 	m := ig.matched(dent.path().clone(), dent.is_dir())
 	if m.is_none() && ig.opts.hidden && is_hidden_file_name(dent.file_name().clone()) {
-		return Match[IgnoreMatch[^a]]{
+		return Match[IgnoreMatch['a]]{
 			kind:      .ignore
 			value:     IgnoreMatch.hidden()
 			has_value: true
@@ -390,10 +390,10 @@ pub fn (ig &^a Ignore) matched_dir_entry[^a](dent &DirEntry) Match[IgnoreMatch[^
 	return m
 }
 
-fn (ig &^a Ignore) matched_dir_entry_with_scratch[^a](dent &DirEntry, mut gitignore_matches []uint) Match[IgnoreMatch[^a]] {
+fn (ig &'a Ignore) matched_dir_entry_with_scratch['a](dent &DirEntry, mut gitignore_matches []uint) Match[IgnoreMatch['a]] {
 	m := ig.matched_with_scratch(dent.path().clone(), dent.is_dir(), mut gitignore_matches)
 	if m.is_none() && ig.opts.hidden && is_hidden_file_name(dent.file_name().clone()) {
-		return Match[IgnoreMatch[^a]]{
+		return Match[IgnoreMatch['a]]{
 			kind:      .ignore
 			value:     IgnoreMatch.hidden()
 			has_value: true
@@ -406,12 +406,12 @@ fn (ig &^a Ignore) matched_dir_entry_with_scratch[^a](dent &DirEntry, mut gitign
 /// ignored or not.
 ///
 /// The match contains information about its origin.
-fn (ig &^a Ignore) matched[^a](path string, is_dir bool) Match[IgnoreMatch[^a]] {
+fn (ig &'a Ignore) matched['a](path string, is_dir bool) Match[IgnoreMatch['a]] {
 	mut gitignore_matches := []uint{}
 	return ig.matched_with_scratch(path, is_dir, mut gitignore_matches)
 }
 
-fn (ig &^a Ignore) matched_with_scratch[^a](path string, is_dir bool, mut gitignore_matches []uint) Match[IgnoreMatch[^a]] {
+fn (ig &'a Ignore) matched_with_scratch['a](path string, is_dir bool, mut gitignore_matches []uint) Match[IgnoreMatch['a]] {
 	mut path_value := path
 	if path_value.starts_with('./') {
 		path_value = unsafe { path_value.substr_unsafe(2, path_value.len) }
@@ -444,12 +444,12 @@ fn (ig &^a Ignore) matched_with_scratch[^a](path string, is_dir bool, mut gitign
 
 /// Performs matching only on the ignore files for this directory and
 /// all parent directories.
-fn (ig &^a Ignore) matched_ignore[^a](path string, is_dir bool) Match[IgnoreMatch[^a]] {
+fn (ig &'a Ignore) matched_ignore['a](path string, is_dir bool) Match[IgnoreMatch['a]] {
 	mut gitignore_matches := []uint{}
 	return ig.matched_ignore_with_scratch(&path, is_dir, mut gitignore_matches)
 }
 
-fn (ig &^a Ignore) matched_ignore_with_scratch[^a](path &string, is_dir bool, mut gitignore_matches []uint) Match[IgnoreMatch[^a]] {
+fn (ig &'a Ignore) matched_ignore_with_scratch['a](path &string, is_dir bool, mut gitignore_matches []uint) Match[IgnoreMatch['a]] {
 	mut m_custom_ignore := ignore_match_none()
 	mut m_ignore := ignore_match_none()
 	mut m_gi := ignore_match_none()
@@ -528,7 +528,7 @@ fn (ig &^a Ignore) matched_ignore_with_scratch[^a](path &string, is_dir bool, mu
 			match_from_gitignore(ig.git_global_matcher.get().matched_with_scratch(path, is_dir,
 				mut gitignore_matches))
 		} else {
-			Match[IgnoreMatch[^a]]{}
+			Match[IgnoreMatch['a]]{}
 		}
 	if !m_custom_ignore.is_none() {
 		return m_custom_ignore
@@ -548,7 +548,7 @@ fn (ig &^a Ignore) matched_ignore_with_scratch[^a](path &string, is_dir bool, mu
 	if !m_explicit.is_none() {
 		return m_explicit
 	}
-	return Match[IgnoreMatch[^a]]{}
+	return Match[IgnoreMatch['a]]{}
 }
 
 /// Returns an iterator over parent ignore matchers, including this one.
@@ -567,7 +567,7 @@ pub fn (ig &Ignore) parents() Parents {
 
 /// Returns the first absolute path of the first absolute parent, if
 /// one exists.
-fn (ig &^a Ignore) absolute_base[^a]() ?&^a string {
+fn (ig &'a Ignore) absolute_base['a]() ?&'a string {
 	// The empty-string sentinel means "no absolute base".
 	if ig.absolute_base_value.get().len == 0 {
 		return none
@@ -926,7 +926,7 @@ fn read_first_line(path string) (string, bool, IgnoreError) {
 // carry the borrow lifetime of `path` in their type.
 /// Strips `prefix` from `path` if it's a prefix, otherwise returns `path`
 /// unchanged.
-fn strip_if_is_prefix[^a](prefix string, path &^a string) string {
+fn strip_if_is_prefix['a](prefix string, path &'a string) string {
 	value := *path
 	$if unix {
 		prefix_len := prefix.len

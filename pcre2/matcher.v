@@ -750,7 +750,7 @@ fn (mut caps RegexCaptures) set(i uint, mat matcher.Match) {
 	}
 }
 
-pub fn (re &^a RegexMatcher) non_matching_bytes[^a]() ?&^a matcher.ByteSet {
+pub fn (re &'a RegexMatcher) non_matching_bytes['a]() ?&'a matcher.ByteSet {
 	_ = re
 	return none
 }
@@ -774,50 +774,50 @@ pub fn (re &RegexMatcher) shortest_match_at(haystack &[]u8, at uint) !matcher.Fa
 /// adapter therefore exposes the capture-less interface needed by the searcher
 /// without copying the owning compiled regex value. The owning matcher retains
 /// its source-faithful `RegexCaptures` API.
-pub struct RegexMatcherRef[^a] {
-	re &^a RegexMatcher
+pub struct RegexMatcherRef['a] {
+	re &'a RegexMatcher
 }
 
-pub fn RegexMatcherRef.new[^a](re &^a RegexMatcher) RegexMatcherRef[^a] {
-	return RegexMatcherRef[^a]{
+pub fn RegexMatcherRef.new['a](re &'a RegexMatcher) RegexMatcherRef['a] {
+	return RegexMatcherRef['a]{
 		re: re
 	}
 }
 
-pub fn (re RegexMatcherRef[^a]) find_at[^a](haystack &[]u8, at uint) !matcher.FallibleMatch {
+pub fn (re RegexMatcherRef['a]) find_at['a](haystack &[]u8, at uint) !matcher.FallibleMatch {
 	return re.re.find_at(haystack, at)
 }
 
-pub fn (re RegexMatcherRef[^a]) shortest_match_at[^a](haystack &[]u8, at uint) !matcher.FallibleUsize {
+pub fn (re RegexMatcherRef['a]) shortest_match_at['a](haystack &[]u8, at uint) !matcher.FallibleUsize {
 	return re.re.shortest_match_at(haystack, at)
 }
 
-pub fn (re RegexMatcherRef[^a]) new_captures[^a]() !matcher.NoCaptures {
+pub fn (re RegexMatcherRef['a]) new_captures['a]() !matcher.NoCaptures {
 	return matcher.NoCaptures.new()
 }
 
-pub fn (re RegexMatcherRef[^a]) capture_count[^a]() uint {
+pub fn (re RegexMatcherRef['a]) capture_count['a]() uint {
 	return matcher.default_capture_count()
 }
 
-pub fn (re RegexMatcherRef[^a]) capture_index[^a](name string) ?uint {
+pub fn (re RegexMatcherRef['a]) capture_index['a](name string) ?uint {
 	return matcher.default_capture_index(name)
 }
 
-pub fn (re RegexMatcherRef[^a]) captures_at[^a](haystack &[]u8, at uint, mut caps matcher.NoCaptures) !bool {
+pub fn (re RegexMatcherRef['a]) captures_at['a](haystack &[]u8, at uint, mut caps matcher.NoCaptures) !bool {
 	return matcher.default_captures_at(haystack, at, mut caps)
 }
 
-pub fn (re RegexMatcherRef[^a]) non_matching_bytes[^a]() ?&^a matcher.ByteSet {
+pub fn (re RegexMatcherRef['a]) non_matching_bytes['a]() ?&'a matcher.ByteSet {
 	_ = re
 	return none
 }
 
-pub fn (re RegexMatcherRef[^a]) line_terminator[^a]() ?matcher.LineTerminator {
+pub fn (re RegexMatcherRef['a]) line_terminator['a]() ?matcher.LineTerminator {
 	return re.re.line_terminator()
 }
 
-pub fn (re RegexMatcherRef[^a]) find_candidate_line[^a](haystack &[]u8) !matcher.FallibleLineMatchKind {
+pub fn (re RegexMatcherRef['a]) find_candidate_line['a](haystack &[]u8) !matcher.FallibleLineMatchKind {
 	return re.re.find_candidate_line(haystack)
 }
 

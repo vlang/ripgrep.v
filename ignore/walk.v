@@ -104,7 +104,7 @@ fn none_ignore_error() ?IgnoreError {
 }
 
 /// The full path that this entry represents.
-pub fn (d &^a DirEntry) path[^a]() &^a string {
+pub fn (d &'a DirEntry) path['a]() &'a string {
 	if d.stdin_value {
 		return &stdin_entry_name
 	}
@@ -169,7 +169,7 @@ pub fn (d &DirEntry) file_type() ?os.FileType {
 ///
 /// If this entry has no file name (e.g., `/`), then the full path is
 /// returned.
-pub fn (d &^a DirEntry) file_name[^a]() &^a string {
+pub fn (d &'a DirEntry) file_name['a]() &'a string {
 	if d.stdin_value {
 		return &stdin_entry_name
 	}
@@ -199,7 +199,7 @@ pub fn (d &DirEntry) ino() ?u64 {
 /// An example of an error is one that occurred while parsing an ignore
 /// file. Errors related to traversing a directory tree itself are reported
 /// as part of yielding the directory entry, and not with this method.
-pub fn (d &^a DirEntry) error[^a]() ?&^a IgnoreError {
+pub fn (d &'a DirEntry) error['a]() ?&'a IgnoreError {
 	if d.err != none {
 		return unsafe { &d.err? }
 	}
@@ -263,7 +263,7 @@ fn (raw &DirEntryRaw) ino() ?u64 {
 	}
 }
 
-fn (raw &^a DirEntryRaw) file_name[^a]() &^a string {
+fn (raw &'a DirEntryRaw) file_name['a]() &'a string {
 	return &raw.file_name_value
 }
 
@@ -1011,7 +1011,7 @@ pub fn (mut builder WalkBuilder) current_dir(cwd string) &WalkBuilder {
 /// This is "lazy." That is, we only ask for the CWD from the environment
 /// if `WalkBuilder::current_dir` hasn't been called yet. And we ensure
 /// that we only do it once.
-fn (builder &^a WalkBuilder) get_or_set_current_dir[^a]() &^a string {
+fn (builder &'a WalkBuilder) get_or_set_current_dir['a]() &'a string {
 	builder.cwd_mutex.lock()
 	if !builder.cwd_initialized {
 		cwd := os.getwd()
@@ -1789,13 +1789,13 @@ pub:
 // This is intended for callers that always continue traversal unless a shared
 // stop flag is set. It does not support `WalkState.skip`; callers needing
 // per-directory skip decisions should use `run`/`visit`.
-pub fn (wp WalkParallel) stream[^a](results chan WalkParallelStreamResult, stop &^a stdatomic.AtomicVal[bool]) {
+pub fn (wp WalkParallel) stream['a](results chan WalkParallelStreamResult, stop &'a stdatomic.AtomicVal[bool]) {
 	worker_count := wp.worker_count()
 	if worker_count <= 1 {
 		wp.stream_serial(results, stop)
 		return
 	}
-	mut initial_visitor := WalkParallelStreamVisitor[^a]{
+	mut initial_visitor := WalkParallelStreamVisitor['a]{
 		results: results
 		stop:    stop
 	}
@@ -1825,9 +1825,9 @@ pub fn (wp WalkParallel) stream[^a](results chan WalkParallelStreamResult, stop 
 	}
 }
 
-fn (wp &WalkParallel) stream_serial[^a](results chan WalkParallelStreamResult, stop &^a stdatomic.AtomicVal[bool]) {
+fn (wp &WalkParallel) stream_serial['a](results chan WalkParallelStreamResult, stop &'a stdatomic.AtomicVal[bool]) {
 	mut walk := wp.new_walk()
-	mut visitor := WalkParallelStreamVisitor[^a]{
+	mut visitor := WalkParallelStreamVisitor['a]{
 		results: results
 		stop:    stop
 	}
@@ -1953,9 +1953,9 @@ fn (wp &WalkParallel) worker_count() int {
 	return count
 }
 
-struct WalkParallelStreamVisitor[^a] {
+struct WalkParallelStreamVisitor['a] {
 	results chan WalkParallelStreamResult
-	stop    &^a stdatomic.AtomicVal[bool]
+	stop    &'a stdatomic.AtomicVal[bool]
 }
 
 struct WalkStealingWork implements IClone {
@@ -2163,9 +2163,9 @@ fn walk_stealing_visit_worker(wp WalkParallel, stacks &WorkStealingStacks, visit
 	return true
 }
 
-fn walk_stealing_stream_worker[^a](wp WalkParallel, stacks &WorkStealingStacks, results chan WalkParallelStreamResult, stop &^a stdatomic.AtomicVal[bool], active_workers &stdatomic.AtomicVal[int], worker_index int) bool {
+fn walk_stealing_stream_worker['a](wp WalkParallel, stacks &WorkStealingStacks, results chan WalkParallelStreamResult, stop &'a stdatomic.AtomicVal[bool], active_workers &stdatomic.AtomicVal[int], worker_index int) bool {
 	mut walk := wp.new_walk()
-	mut sender := WalkParallelStreamVisitor[^a]{
+	mut sender := WalkParallelStreamVisitor['a]{
 		results: results
 		stop:    stop
 	}
@@ -2305,7 +2305,7 @@ fn walk_stealing_run_one(mut walk Walk, stacks &WorkStealingStacks, worker_index
 	return .continue_
 }
 
-fn (mut visitor WalkParallelStreamVisitor[^a]) visit[^a](result WalkResult) WalkState {
+fn (mut visitor WalkParallelStreamVisitor['a]) visit['a](result WalkResult) WalkState {
 	if visitor.stop.load() {
 		return .quit
 	}
@@ -2318,7 +2318,7 @@ fn (mut visitor WalkParallelStreamVisitor[^a]) visit[^a](result WalkResult) Walk
 	return .continue_
 }
 
-fn (mut visitor WalkParallelStreamVisitor[^a]) free[^a]() {
+fn (mut visitor WalkParallelStreamVisitor['a]) free['a]() {
 	_ = visitor
 }
 

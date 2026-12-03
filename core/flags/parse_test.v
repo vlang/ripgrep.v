@@ -2,7 +2,7 @@ module flags
 
 import os
 
-fn ngram_strings[^a](ngrams_ BagOfWords[^a]) []string {
+fn ngram_strings['a](ngrams_ BagOfWords['a]) []string {
 	mut out := []string{cap: ngrams_.len}
 	for ngram in ngrams_ {
 		out << [ngram_byte(&ngram, 0), ngram_byte(&ngram, 1), ngram_byte(&ngram,

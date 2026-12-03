@@ -458,8 +458,8 @@ pub fn Standard.new_no_color[W](wtr W) Standard[NoColor[W]] {
 ///
 /// This does not associate the printer with a file path, which means this
 /// implementation will never print a file path along with the matches.
-pub fn (mut standard Standard[W]) sink[^s](matcher_ PrinterMatcher) StandardSink[^s, ^s, W] {
-	return StandardSink[^s, ^s, W]{
+pub fn (mut standard Standard[W]) sink['s](matcher_ PrinterMatcher) StandardSink['s, 's, W] {
+	return StandardSink['s, 's, W]{
 		matcher:                 matcher_
 		standard:                &standard
 		replacer:                Replacer{}
@@ -478,12 +478,12 @@ pub fn (mut standard Standard[W]) sink[^s](matcher_ PrinterMatcher) StandardSink
 ///
 /// When the printer is associated with a path, then it may, depending on
 /// its configuration, print the path along with the matches found.
-pub fn (mut standard Standard[W]) sink_with_path[^p, ^s](matcher_ PrinterMatcher, path &^p string) StandardSink[^p, ^s, W] {
+pub fn (mut standard Standard[W]) sink_with_path['p, 's](matcher_ PrinterMatcher, path &'p string) StandardSink['p, 's, W] {
 	if !standard.config.path {
 		return standard.sink(matcher_)
 	}
 	ppath := PrinterPath.new(path).with_separator(standard.config.separator_path)
-	return StandardSink[^p, ^s, W]{
+	return StandardSink['p, 's, W]{
 		matcher:                 matcher_
 		standard:                &standard
 		replacer:                Replacer{}
@@ -567,13 +567,13 @@ pub fn (mut standard Standard[W]) into_inner() W {
 /// `grep_searcher::Searcher` that is reporting results to this sink.
 /// * `W` refers to the underlying writer that this printer is writing its
 /// output to.
-pub struct StandardSink[^p, ^s, W] implements Drop {
+pub struct StandardSink['p, 's, W] implements Drop {
 	matcher PrinterMatcher
 mut:
-	standard                &^s Standard[W]
+	standard                &'s Standard[W]
 	replacer                Replacer
 	interpolator            Interpolator
-	path                    ?PrinterPath[^p]
+	path                    ?PrinterPath['p]
 	start_time              time.Time
 	match_count             u64
 	binary_byte_offset      ?u64
@@ -582,7 +582,7 @@ mut:
 	needs_match_granularity bool
 }
 
-fn (mut sink StandardSink[^p, ^s, W]) drop[^p, ^s]() {
+fn (mut sink StandardSink['p, 's, W]) drop['p, 's]() {
 	sink.matcher.drop()
 	sink.replacer.free()
 	sink.interpolator.free()
@@ -593,7 +593,7 @@ fn (mut sink StandardSink[^p, ^s, W]) drop[^p, ^s]() {
 }
 
 /// Release resources owned by this sink once its search is complete.
-pub fn (mut sink StandardSink[^p, ^s, W]) free[^p, ^s]() {
+pub fn (mut sink StandardSink['p, 's, W]) free['p, 's]() {
 	sink.drop()
 }
 
@@ -602,7 +602,7 @@ pub fn (mut sink StandardSink[^p, ^s, W]) free[^p, ^s]() {
 ///
 /// This is unaffected by the result of searches before the previous
 /// search on this sink.
-pub fn (sink &StandardSink[^p, ^s, W]) has_match[^p, ^s]() bool {
+pub fn (sink &StandardSink['p, 's, W]) has_match['p, 's]() bool {
 	return sink.match_count > 0
 }
 
@@ -613,7 +613,7 @@ pub fn (sink &StandardSink[^p, ^s, W]) has_match[^p, ^s]() bool {
 ///
 /// This is unaffected by the result of searches before the previous
 /// search on this sink.
-pub fn (sink &StandardSink[^p, ^s, W]) match_count[^p, ^s]() u64 {
+pub fn (sink &StandardSink['p, 's, W]) match_count['p, 's]() u64 {
 	return sink.match_count
 }
 
@@ -627,7 +627,7 @@ pub fn (sink &StandardSink[^p, ^s, W]) match_count[^p, ^s]() u64 {
 /// search. e.g., If the search prior to the previous search found binary
 /// data but the previous search found no binary data, then this will
 /// return `None`.
-pub fn (sink &StandardSink[^p, ^s, W]) binary_byte_offset[^p, ^s]() ?u64 {
+pub fn (sink &StandardSink['p, 's, W]) binary_byte_offset['p, 's]() ?u64 {
 	return sink.binary_byte_offset
 }
 
@@ -636,7 +636,7 @@ pub fn (sink &StandardSink[^p, ^s, W]) binary_byte_offset[^p, ^s]() ?u64 {
 ///
 /// This only returns stats if they were requested via the
 /// [`StandardBuilder`] configuration.
-pub fn (sink &^a StandardSink[^p, ^s, W]) stats[^a, ^p, ^s]() ?&^a Stats {
+pub fn (sink &'a StandardSink['p, 's, W]) stats['a, 'p, 's]() ?&'a Stats {
 	if sink.has_stats {
 		return &sink.stats
 	}
@@ -645,7 +645,7 @@ pub fn (sink &^a StandardSink[^p, ^s, W]) stats[^a, ^p, ^s]() ?&^a Stats {
 
 /// Execute the matcher over the given bytes and record the match
 /// locations if the current configuration demands match granularity.
-fn (mut sink StandardSink[^p, ^s, W]) record_matches[^p, ^s](searcher_ &searcher.Searcher, bytes []u8, range matcher.Match) ! {
+fn (mut sink StandardSink['p, 's, W]) record_matches['p, 's](searcher_ &searcher.Searcher, bytes []u8, range matcher.Match) ! {
 	sink.standard.matches.clear()
 	if !sink.needs_match_granularity {
 		return
@@ -679,14 +679,14 @@ fn (mut sink StandardSink[^p, ^s, W]) record_matches[^p, ^s](searcher_ &searcher
 /// replacement, lazily allocating memory if necessary.
 ///
 /// To access the result of a replacement, use `replacer.replacement()`.
-fn (mut sink StandardSink[^p, ^s, W]) replace[^p, ^s](searcher_ &searcher.Searcher, bytes []u8, range matcher.Match) ! {
+fn (mut sink StandardSink['p, 's, W]) replace['p, 's](searcher_ &searcher.Searcher, bytes []u8, range matcher.Match) ! {
 	sink.replacer.clear()
 	if replacement := (*sink.standard.config.replacement.get()) {
 		sink.replacer.replace_all(searcher_, sink.matcher, bytes, range, replacement)!
 	}
 }
 
-pub fn (mut sink StandardSink[^p, ^s, W]) matched[^b, ^p, ^s](searcher_ &searcher.Searcher, mat &searcher.SinkMatch[^b]) !bool {
+pub fn (mut sink StandardSink['p, 's, W]) matched['b, 'p, 's](searcher_ &searcher.Searcher, mat &searcher.SinkMatch['b]) !bool {
 	sink.match_count++
 	sink.record_matches(searcher_, mat.buffer(), mat.bytes_range_in_buffer())!
 	sink.replace(searcher_, mat.buffer(), mat.bytes_range_in_buffer())!
@@ -704,7 +704,7 @@ pub fn (mut sink StandardSink[^p, ^s, W]) matched[^b, ^p, ^s](searcher_ &searche
 	return true
 }
 
-pub fn (mut sink StandardSink[^p, ^s, W]) context[^b, ^p, ^s](searcher_ &searcher.Searcher, ctx &searcher.SinkContext[^b]) !bool {
+pub fn (mut sink StandardSink['p, 's, W]) context['b, 'p, 's](searcher_ &searcher.Searcher, ctx &searcher.SinkContext['b]) !bool {
 	sink.standard.matches.clear()
 	sink.replacer.clear()
 	if searcher_.invert_match() {
@@ -722,13 +722,13 @@ pub fn (mut sink StandardSink[^p, ^s, W]) context[^b, ^p, ^s](searcher_ &searche
 	return true
 }
 
-pub fn (mut sink StandardSink[^p, ^s, W]) context_break[^p, ^s](searcher_ &searcher.Searcher) !bool {
+pub fn (mut sink StandardSink['p, 's, W]) context_break['p, 's](searcher_ &searcher.Searcher) !bool {
 	mut imp := StandardImpl.new(searcher_, &sink)
 	imp.write_context_separator()!
 	return true
 }
 
-pub fn (mut sink StandardSink[^p, ^s, W]) binary_data[^p, ^s](searcher_ &searcher.Searcher, binary_byte_offset u64) !bool {
+pub fn (mut sink StandardSink['p, 's, W]) binary_data['p, 's](searcher_ &searcher.Searcher, binary_byte_offset u64) !bool {
 	if searcher_.binary_detection().quit_byte() != none {
 		if sink.path != none {
 			log.debug('ignoring file: found binary data at offset ${binary_byte_offset}')
@@ -738,7 +738,7 @@ pub fn (mut sink StandardSink[^p, ^s, W]) binary_data[^p, ^s](searcher_ &searche
 	return true
 }
 
-pub fn (mut sink StandardSink[^p, ^s, W]) begin[^p, ^s](_searcher &searcher.Searcher) !bool {
+pub fn (mut sink StandardSink['p, 's, W]) begin['p, 's](_searcher &searcher.Searcher) !bool {
 	sink.standard.wtr.reset_count()
 	sink.start_time = time.now()
 	sink.match_count = 0
@@ -746,7 +746,7 @@ pub fn (mut sink StandardSink[^p, ^s, W]) begin[^p, ^s](_searcher &searcher.Sear
 	return true
 }
 
-pub fn (mut sink StandardSink[^p, ^s, W]) finish[^p, ^s](searcher_ &searcher.Searcher, finish &searcher.SinkFinish) ! {
+pub fn (mut sink StandardSink['p, 's, W]) finish['p, 's](searcher_ &searcher.Searcher, finish &searcher.SinkFinish) ! {
 	if offset := sink.binary_byte_offset {
 		mut imp := StandardImpl.new(searcher_, &sink)
 		imp.write_binary_message(offset)!
@@ -767,18 +767,18 @@ pub fn (mut sink StandardSink[^p, ^s, W]) finish[^p, ^s](searcher_ &searcher.Sea
 ///
 /// A StandardImpl is initialized every time a match or a contextual line is
 /// reported.
-struct StandardImpl[^a, ^p, ^s, W] {
-	searcher &^a searcher.Searcher
+struct StandardImpl['a, 'p, 's, W] {
+	searcher &'a searcher.Searcher
 mut:
-	sink           &^a StandardSink[^p, ^s, W]
-	sunk           Sunk[^a]
+	sink           &'a StandardSink['p, 's, W]
+	sunk           Sunk['a]
 	/// Set to true if and only if we are writing a match with color.
 	in_color_match bool
 }
 
 /// Bundle self with a searcher and return the core implementation of Sink.
-fn StandardImpl.new[^a, ^p, ^s, W](searcher_ &^a searcher.Searcher, sink &^a StandardSink[^p, ^s, W]) StandardImpl[^a, ^p, ^s, W] {
-	return StandardImpl[^a, ^p, ^s, W]{
+fn StandardImpl.new['a, 'p, 's, W](searcher_ &'a searcher.Searcher, sink &'a StandardSink['p, 's, W]) StandardImpl['a, 'p, 's, W] {
+	return StandardImpl['a, 'p, 's, W]{
 		searcher: searcher_
 		sink:     sink
 		sunk:     Sunk.empty()
@@ -787,9 +787,9 @@ fn StandardImpl.new[^a, ^p, ^s, W](searcher_ &^a searcher.Searcher, sink &^a Sta
 
 /// Bundle self with a searcher and return the core implementation of Sink
 /// for use with handling matching lines.
-fn StandardImpl.from_match[^a, ^b, ^p, ^s, W](searcher_ &^a searcher.Searcher, sink &^a StandardSink[^p, ^s, W], mat &^a searcher.SinkMatch[^b]) StandardImpl[^a, ^p, ^s, W] {
+fn StandardImpl.from_match['a, 'b, 'p, 's, W](searcher_ &'a searcher.Searcher, sink &'a StandardSink['p, 's, W], mat &'a searcher.SinkMatch['b]) StandardImpl['a, 'p, 's, W] {
 	sunk := Sunk.from_sink_match(mat, &sink.standard.matches, sink.replacer.replacement())
-	return StandardImpl[^a, ^p, ^s, W]{
+	return StandardImpl['a, 'p, 's, W]{
 		searcher: searcher_
 		sink:     sink
 		sunk:     sunk
@@ -798,16 +798,16 @@ fn StandardImpl.from_match[^a, ^b, ^p, ^s, W](searcher_ &^a searcher.Searcher, s
 
 /// Bundle self with a searcher and return the core implementation of Sink
 /// for use with handling contextual lines.
-fn StandardImpl.from_context[^a, ^b, ^p, ^s, W](searcher_ &^a searcher.Searcher, sink &^a StandardSink[^p, ^s, W], ctx &^a searcher.SinkContext[^b]) StandardImpl[^a, ^p, ^s, W] {
+fn StandardImpl.from_context['a, 'b, 'p, 's, W](searcher_ &'a searcher.Searcher, sink &'a StandardSink['p, 's, W], ctx &'a searcher.SinkContext['b]) StandardImpl['a, 'p, 's, W] {
 	sunk := Sunk.from_sink_context(ctx, &sink.standard.matches, sink.replacer.replacement())
-	return StandardImpl[^a, ^p, ^s, W]{
+	return StandardImpl['a, 'p, 's, W]{
 		searcher: searcher_
 		sink:     sink
 		sunk:     sunk
 	}
 }
 
-fn (mut imp StandardImpl[^a, ^p, ^s, W]) sink[^a, ^p, ^s]() ! {
+fn (mut imp StandardImpl['a, 'p, 's, W]) sink['a, 'p, 's]() ! {
 	imp.write_search_prelude()!
 	matches := imp.sunk.matches()
 	if matches.len == 0 {
@@ -829,7 +829,7 @@ fn (mut imp StandardImpl[^a, ^p, ^s, W]) sink[^a, ^p, ^s]() ! {
 ///
 /// This should only be used when the configuration does not demand match
 /// granularity and the searcher is not in multi line mode.
-fn (mut imp StandardImpl[^a, ^p, ^s, W]) sink_fast[^a, ^p, ^s]() ! {
+fn (mut imp StandardImpl['a, 'p, 's, W]) sink_fast['a, 'p, 's]() ! {
 	$if debug {
 		assert imp.sunk.matches().len == 0
 		assert !imp.multi_line() || imp.is_context()
@@ -844,7 +844,7 @@ fn (mut imp StandardImpl[^a, ^p, ^s, W]) sink_fast[^a, ^p, ^s]() ! {
 ///
 /// This should only be used when the configuration does not demand match
 /// granularity. This may be used when the searcher is in multi line mode.
-fn (mut imp StandardImpl[^a, ^p, ^s, W]) sink_fast_multi_line[^a, ^p, ^s]() ! {
+fn (mut imp StandardImpl['a, 'p, 's, W]) sink_fast_multi_line['a, 'p, 's]() ! {
 	$if debug {
 		assert imp.sunk.matches().len == 0
 		// This isn't actually a required invariant for using this method,
@@ -870,7 +870,7 @@ fn (mut imp StandardImpl[^a, ^p, ^s, W]) sink_fast_multi_line[^a, ^p, ^s]() ! {
 
 /// Print a matching line where the configuration of the printer requires
 /// finding each individual match (e.g., for coloring).
-fn (mut imp StandardImpl[^a, ^p, ^s, W]) sink_slow[^a, ^p, ^s]() ! {
+fn (mut imp StandardImpl['a, 'p, 's, W]) sink_slow['a, 'p, 's]() ! {
 	$if debug {
 		assert imp.sunk.matches().len > 0
 		assert !imp.multi_line() || imp.is_context()
@@ -897,7 +897,7 @@ fn (mut imp StandardImpl[^a, ^p, ^s, W]) sink_slow[^a, ^p, ^s]() ! {
 	}
 }
 
-fn (mut imp StandardImpl[^a, ^p, ^s, W]) sink_slow_multi_line[^a, ^p, ^s]() ! {
+fn (mut imp StandardImpl['a, 'p, 's, W]) sink_slow_multi_line['a, 'p, 's]() ! {
 	$if debug {
 		assert imp.sunk.matches().len > 0
 		assert imp.multi_line()
@@ -931,7 +931,7 @@ fn (mut imp StandardImpl[^a, ^p, ^s, W]) sink_slow_multi_line[^a, ^p, ^s]() ! {
 	}
 }
 
-fn (mut imp StandardImpl[^a, ^p, ^s, W]) sink_slow_multi_line_only_matching[^a, ^p, ^s]() ! {
+fn (mut imp StandardImpl['a, 'p, 's, W]) sink_slow_multi_line_only_matching['a, 'p, 's]() ! {
 	line_term := imp.searcher.line_terminator().as_byte()
 	spec := imp.config().colors.matched()
 	bytes := imp.sunk.bytes()
@@ -974,7 +974,7 @@ fn (mut imp StandardImpl[^a, ^p, ^s, W]) sink_slow_multi_line_only_matching[^a, 
 	}
 }
 
-fn (mut imp StandardImpl[^a, ^p, ^s, W]) sink_slow_multi_per_match[^a, ^p, ^s]() ! {
+fn (mut imp StandardImpl['a, 'p, 's, W]) sink_slow_multi_per_match['a, 'p, 's]() ! {
 	line_term := imp.searcher.line_terminator().as_byte()
 	spec := imp.config().colors.matched()
 	bytes := imp.sunk.bytes()
@@ -1034,7 +1034,7 @@ fn (mut imp StandardImpl[^a, ^p, ^s, W]) sink_slow_multi_per_match[^a, ^p, ^s]()
 /// Write the beginning part of a matching line. This (may) include things
 /// like the file path, line number among others, depending on the
 /// configuration and the parameters given.
-fn (mut imp StandardImpl[^a, ^p, ^s, W]) write_prelude[^a, ^p, ^s](absolute_byte_offset u64, line_number ?u64, column ?u64) ! {
+fn (mut imp StandardImpl['a, 'p, 's, W]) write_prelude['a, 'p, 's](absolute_byte_offset u64, line_number ?u64, column ?u64) ! {
 	mut next_separator := PreludeSeparator.none_
 	field_separator := imp.separator_field()
 	mut interp_status := InterpolatorStatus.inactive()
@@ -1078,7 +1078,7 @@ fn (mut imp StandardImpl[^a, ^p, ^s, W]) write_prelude[^a, ^p, ^s](absolute_byte
 	imp.write_prelude_separator(mut next_separator, field_separator)!
 }
 
-fn (mut imp StandardImpl[^a, ^p, ^s, W]) write_prelude_separator[^a, ^p, ^s](mut next_separator PreludeSeparator, field_separator []u8) ! {
+fn (mut imp StandardImpl['a, 'p, 's, W]) write_prelude_separator['a, 'p, 's](mut next_separator PreludeSeparator, field_separator []u8) ! {
 	match next_separator {
 		.none_ {}
 		.field_separator {
@@ -1093,7 +1093,7 @@ fn (mut imp StandardImpl[^a, ^p, ^s, W]) write_prelude_separator[^a, ^p, ^s](mut
 	next_separator = .none_
 }
 
-fn (mut imp StandardImpl[^a, ^p, ^s, W]) write_line[^a, ^p, ^s](line []u8) ! {
+fn (mut imp StandardImpl['a, 'p, 's, W]) write_line['a, 'p, 's](line []u8) ! {
 	mut range := matcher.Match.new(0, uint(line.len))
 	if imp.config().trim_ascii {
 		lineterm := imp.searcher.line_terminator()
@@ -1112,7 +1112,7 @@ fn (mut imp StandardImpl[^a, ^p, ^s, W]) write_line[^a, ^p, ^s](line []u8) ! {
 	}
 }
 
-fn (mut imp StandardImpl[^a, ^p, ^s, W]) write_colored_line[^a, ^p, ^s](matches []matcher.Match, bytes []u8) ! {
+fn (mut imp StandardImpl['a, 'p, 's, W]) write_colored_line['a, 'p, 's](matches []matcher.Match, bytes []u8) ! {
 	// If we know we aren't going to emit color, then we can go faster.
 	spec := imp.config().colors.matched()
 	if !imp.sink.standard.wtr.supports_color() || spec.is_none() {
@@ -1137,7 +1137,7 @@ fn (mut imp StandardImpl[^a, ^p, ^s, W]) write_colored_line[^a, ^p, ^s](matches 
 /// This accounts for trimming any whitespace prefix and will *never* print
 /// a line terminator. If a match exceeds the range specified by `line`,
 /// then only the part of the match within `line` (if any) is printed.
-fn (mut imp StandardImpl[^a, ^p, ^s, W]) write_colored_matches[^a, ^p, ^s](bytes []u8, mut line matcher.Match, matches []matcher.Match, match_index &uint) ! {
+fn (mut imp StandardImpl['a, 'p, 's, W]) write_colored_matches['a, 'p, 's](bytes []u8, mut line matcher.Match, matches []matcher.Match, match_index &uint) ! {
 	imp.trim_line_terminator(bytes, mut line)
 	if matches.len == 0 {
 		imp.write(bytes[line.start()..line.end()])!
@@ -1176,7 +1176,7 @@ fn (mut imp StandardImpl[^a, ^p, ^s, W]) write_colored_matches[^a, ^p, ^s](bytes
 	imp.end_line_highlight()!
 }
 
-fn (mut imp StandardImpl[^a, ^p, ^s, W]) write_exceeded_line[^a, ^p, ^s](bytes []u8, mut line matcher.Match, matches []matcher.Match, match_index &uint) ! {
+fn (mut imp StandardImpl['a, 'p, 's, W]) write_exceeded_line['a, 'p, 's](bytes []u8, mut line matcher.Match, matches []matcher.Match, match_index &uint) ! {
 	if imp.config().max_columns_preview {
 		original_end := line.end()
 		limit := uint(imp.config().max_columns or { 0 })
@@ -1220,7 +1220,7 @@ fn (mut imp StandardImpl[^a, ^p, ^s, W]) write_exceeded_line[^a, ^p, ^s](bytes [
 /// write that path to the underlying writer followed by a line terminator.
 /// (If a path terminator is set, then that is used instead of the line
 /// terminator.)
-fn (mut imp StandardImpl[^a, ^p, ^s, W]) write_path_line[^a, ^p, ^s]() ! {
+fn (mut imp StandardImpl['a, 'p, 's, W]) write_path_line['a, 'p, 's]() ! {
 	if mut path := imp.path() {
 		imp.write_path_hyperlink(mut path)!
 		if term := imp.config().path_terminator {
@@ -1231,7 +1231,7 @@ fn (mut imp StandardImpl[^a, ^p, ^s, W]) write_path_line[^a, ^p, ^s]() ! {
 	}
 }
 
-fn (mut imp StandardImpl[^a, ^p, ^s, W]) write_search_prelude[^a, ^p, ^s]() ! {
+fn (mut imp StandardImpl['a, 'p, 's, W]) write_search_prelude['a, 'p, 's]() ! {
 	this_search_written := imp.sink.standard.wtr.count() > 0
 	if this_search_written {
 		return
@@ -1248,7 +1248,7 @@ fn (mut imp StandardImpl[^a, ^p, ^s, W]) write_search_prelude[^a, ^p, ^s]() ! {
 	}
 }
 
-fn (mut imp StandardImpl[^a, ^p, ^s, W]) write_binary_message[^a, ^p, ^s](offset u64) ! {
+fn (mut imp StandardImpl['a, 'p, 's, W]) write_binary_message['a, 'p, 's](offset u64) ! {
 	if !imp.sink.has_match() {
 		return
 	}
@@ -1291,37 +1291,37 @@ fn binary_byte_debug_escape(byte u8) string {
 	}
 }
 
-fn (mut imp StandardImpl[^a, ^p, ^s, W]) write_context_separator[^a, ^p, ^s]() ! {
+fn (mut imp StandardImpl['a, 'p, 's, W]) write_context_separator['a, 'p, 's]() ! {
 	if sep := (*imp.config().separator_context.get()) {
 		imp.write(sep)!
 		imp.write_line_term()!
 	}
 }
 
-fn (mut imp StandardImpl[^a, ^p, ^s, W]) write_line_term[^a, ^p, ^s]() ! {
+fn (mut imp StandardImpl['a, 'p, 's, W]) write_line_term['a, 'p, 's]() ! {
 	imp.write(imp.searcher.line_terminator().as_bytes())!
 }
 
-fn (mut imp StandardImpl[^a, ^p, ^s, W]) write_spec[^a, ^p, ^s](spec &ColorSpec, buf []u8) ! {
+fn (mut imp StandardImpl['a, 'p, 's, W]) write_spec['a, 'p, 's](spec &ColorSpec, buf []u8) ! {
 	imp.sink.standard.wtr.set_color(spec)!
 	imp.write(buf)!
 	imp.sink.standard.wtr.reset()!
 }
 
-fn (mut imp StandardImpl[^a, ^p, ^s, W]) write_path[^a, ^p, ^s](mut path PrinterPath[^p]) ! {
+fn (mut imp StandardImpl['a, 'p, 's, W]) write_path['a, 'p, 's](mut path PrinterPath['p]) ! {
 	spec := imp.config().colors.path()
 	imp.sink.standard.wtr.set_color(spec)!
 	imp.write(path.as_bytes())!
 	imp.sink.standard.wtr.reset()!
 }
 
-fn (mut imp StandardImpl[^a, ^p, ^s, W]) write_path_hyperlink[^a, ^p, ^s](mut path PrinterPath[^p]) ! {
+fn (mut imp StandardImpl['a, 'p, 's, W]) write_path_hyperlink['a, 'p, 's](mut path PrinterPath['p]) ! {
 	status := imp.start_hyperlink(mut path, none, none)!
 	imp.write_path(mut path)!
 	imp.end_hyperlink(status)!
 }
 
-fn (mut imp StandardImpl[^a, ^p, ^s, W]) start_hyperlink[^a, ^p, ^s](mut path PrinterPath[^p], line_number ?u64, column ?u64) !InterpolatorStatus {
+fn (mut imp StandardImpl['a, 'p, 's, W]) start_hyperlink['a, 'p, 's](mut path PrinterPath['p], line_number ?u64, column ?u64) !InterpolatorStatus {
 	if imp.config().hyperlink.format().is_empty() {
 		return InterpolatorStatus.inactive()
 	}
@@ -1330,11 +1330,11 @@ fn (mut imp StandardImpl[^a, ^p, ^s, W]) start_hyperlink[^a, ^p, ^s](mut path Pr
 	return imp.sink.interpolator.begin(&values, mut imp.sink.standard.wtr)
 }
 
-fn (mut imp StandardImpl[^a, ^p, ^s, W]) end_hyperlink[^a, ^p, ^s](status InterpolatorStatus) ! {
+fn (mut imp StandardImpl['a, 'p, 's, W]) end_hyperlink['a, 'p, 's](status InterpolatorStatus) ! {
 	imp.sink.interpolator.finish(status, mut imp.sink.standard.wtr)!
 }
 
-fn (mut imp StandardImpl[^a, ^p, ^s, W]) start_color_match[^a, ^p, ^s]() ! {
+fn (mut imp StandardImpl['a, 'p, 's, W]) start_color_match['a, 'p, 's]() ! {
 	if imp.in_color_match {
 		return
 	}
@@ -1342,7 +1342,7 @@ fn (mut imp StandardImpl[^a, ^p, ^s, W]) start_color_match[^a, ^p, ^s]() ! {
 	imp.in_color_match = true
 }
 
-fn (mut imp StandardImpl[^a, ^p, ^s, W]) end_color_match[^a, ^p, ^s]() ! {
+fn (mut imp StandardImpl['a, 'p, 's, W]) end_color_match['a, 'p, 's]() ! {
 	if !imp.in_color_match {
 		return
 	}
@@ -1354,23 +1354,23 @@ fn (mut imp StandardImpl[^a, ^p, ^s, W]) end_color_match[^a, ^p, ^s]() ! {
 	imp.in_color_match = false
 }
 
-fn (imp StandardImpl[^a, ^p, ^s, W]) highlight_on[^a, ^p, ^s]() bool {
+fn (imp StandardImpl['a, 'p, 's, W]) highlight_on['a, 'p, 's]() bool {
 	return !imp.config().colors.highlight().is_none() && !imp.is_context()
 }
 
-fn (mut imp StandardImpl[^a, ^p, ^s, W]) start_line_highlight[^a, ^p, ^s]() ! {
+fn (mut imp StandardImpl['a, 'p, 's, W]) start_line_highlight['a, 'p, 's]() ! {
 	if imp.highlight_on() {
 		imp.sink.standard.wtr.set_color(imp.config().colors.highlight())!
 	}
 }
 
-fn (mut imp StandardImpl[^a, ^p, ^s, W]) end_line_highlight[^a, ^p, ^s]() ! {
+fn (mut imp StandardImpl['a, 'p, 's, W]) end_line_highlight['a, 'p, 's]() ! {
 	if imp.highlight_on() {
 		imp.sink.standard.wtr.reset()!
 	}
 }
 
-fn (mut imp StandardImpl[^a, ^p, ^s, W]) write[^a, ^p, ^s](buf []u8) ! {
+fn (mut imp StandardImpl['a, 'p, 's, W]) write['a, 'p, 's](buf []u8) ! {
 	mut written := uint(0)
 	for written < buf.len {
 		n := imp.sink.standard.wtr.write(buf[written..])!
@@ -1381,21 +1381,21 @@ fn (mut imp StandardImpl[^a, ^p, ^s, W]) write[^a, ^p, ^s](buf []u8) ! {
 	}
 }
 
-fn (imp StandardImpl[^a, ^p, ^s, W]) has_line_terminator[^a, ^p, ^s](buf []u8) bool {
+fn (imp StandardImpl['a, 'p, 's, W]) has_line_terminator['a, 'p, 's](buf []u8) bool {
 	return imp.searcher.line_terminator().is_suffix(buf)
 }
 
-fn (imp StandardImpl[^a, ^p, ^s, W]) is_context[^a, ^p, ^s]() bool {
+fn (imp StandardImpl['a, 'p, 's, W]) is_context['a, 'p, 's]() bool {
 	return imp.sunk.context_kind() != none
 }
 
 /// Return the underlying configuration for this printer.
-fn (imp StandardImpl[^a, ^p, ^s, W]) config[^a, ^p, ^s]() &^a StandardConfig {
+fn (imp StandardImpl['a, 'p, 's, W]) config['a, 'p, 's]() &'a StandardConfig {
 	return &imp.sink.standard.config
 }
 
 /// Return the path associated with this printer, if one exists.
-fn (imp StandardImpl[^a, ^p, ^s, W]) path[^a, ^p, ^s]() ?&^a PrinterPath[^p] {
+fn (imp StandardImpl['a, 'p, 's, W]) path['a, 'p, 's]() ?&'a PrinterPath['p] {
 	if imp.sink.path != none {
 		return unsafe { &imp.sink.path? }
 	}
@@ -1404,7 +1404,7 @@ fn (imp StandardImpl[^a, ^p, ^s, W]) path[^a, ^p, ^s]() ?&^a PrinterPath[^p] {
 
 /// Return the appropriate field separator based on whether we are emitting
 /// matching or contextual lines.
-fn (imp StandardImpl[^a, ^p, ^s, W]) separator_field[^a, ^p, ^s]() &^a []u8 {
+fn (imp StandardImpl['a, 'p, 's, W]) separator_field['a, 'p, 's]() &'a []u8 {
 	if imp.is_context() {
 		return imp.config().separator_field_context.get()
 	}
@@ -1413,7 +1413,7 @@ fn (imp StandardImpl[^a, ^p, ^s, W]) separator_field[^a, ^p, ^s]() &^a []u8 {
 
 /// Returns true if and only if the given line exceeds the maximum number
 /// of columns set. If no maximum is set, then this always returns false.
-fn (imp StandardImpl[^a, ^p, ^s, W]) exceeds_max_columns[^a, ^p, ^s](line []u8) bool {
+fn (imp StandardImpl['a, 'p, 's, W]) exceeds_max_columns['a, 'p, 's](line []u8) bool {
 	if max := imp.config().max_columns {
 		return u64(line.len) > max
 	}
@@ -1427,11 +1427,11 @@ fn (imp StandardImpl[^a, ^p, ^s, W]) exceeds_max_columns[^a, ^p, ^s](line []u8) 
 /// line mode, but also checks if the matter can match over multiple lines.
 /// If it can't, then we don't need multi line handling, even if the
 /// searcher has multi line mode enabled.
-fn (imp StandardImpl[^a, ^p, ^s, W]) multi_line[^a, ^p, ^s]() bool {
+fn (imp StandardImpl['a, 'p, 's, W]) multi_line['a, 'p, 's]() bool {
 	return printer_matcher_multi_line(imp.searcher, imp.sink.matcher)
 }
 
-fn (imp StandardImpl[^a, ^p, ^s, W]) trim_line_terminator[^a, ^p, ^s](buf []u8, mut line matcher.Match) {
+fn (imp StandardImpl['a, 'p, 's, W]) trim_line_terminator['a, 'p, 's](buf []u8, mut line matcher.Match) {
 	_ := trim_line_terminator(imp.searcher, &buf, mut line)
 }
 
@@ -1440,7 +1440,7 @@ fn (imp StandardImpl[^a, ^p, ^s, W]) trim_line_terminator[^a, ^p, ^s](buf []u8, 
 ///
 /// This stops trimming a prefix as soon as it sees non-whitespace or a
 /// line terminator.
-fn (imp StandardImpl[^a, ^p, ^s, W]) trim_ascii_prefix[^a, ^p, ^s](slice []u8, mut range matcher.Match) {
+fn (imp StandardImpl['a, 'p, 's, W]) trim_ascii_prefix['a, 'p, 's](slice []u8, mut range matcher.Match) {
 	if !imp.config().trim_ascii {
 		return
 	}

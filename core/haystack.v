@@ -116,7 +116,7 @@ fn haystack_path_value(dent &ignore.DirEntry, strip_dot_prefix bool) string {
 ///
 /// If this haystack corresponds to stdin, then a special `<stdin>` path
 /// is returned instead.
-pub fn (hay &^a Haystack) path[^a]() &^a string {
+pub fn (hay &'a Haystack) path['a]() &'a string {
 	return &hay.path_value
 }
 

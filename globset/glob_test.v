@@ -42,7 +42,7 @@ fn (m &GlobStrategic) is_match(path string) bool {
 }
 
 /// Tests whether the given path matches this pattern or not.
-fn (m &GlobStrategic) is_match_candidate[^a](candidate &Candidate[^a]) bool {
+fn (m &GlobStrategic) is_match_candidate['a](candidate &Candidate['a]) bool {
 	return match m.strategy.kind {
 		.literal { m.strategy.value == candidate.path_ }
 		.basename_literal { m.strategy.value == candidate.basename_ }

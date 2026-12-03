@@ -32,14 +32,14 @@ mut:
 	is_only_dir_ bool
 }
 
-pub struct GitignoreGlobRef[^a] implements IClone {
+pub struct GitignoreGlobRef['a] implements IClone {
 	/// V-specific wrapper field for the borrowed glob carried by `Match`.
 pub:
-	glob &^a Glob
+	glob &'a Glob
 }
 
 /// Returns the file path that defined this glob.
-pub fn (g &^a Glob) from[^a]() ?&^a string {
+pub fn (g &'a Glob) from['a]() ?&'a string {
 	if g.source != none {
 		return unsafe { &g.source? }
 	}
@@ -47,13 +47,13 @@ pub fn (g &^a Glob) from[^a]() ?&^a string {
 }
 
 /// The original glob as it was defined in a gitignore file.
-pub fn (g &^a Glob) original[^a]() &^a string {
+pub fn (g &'a Glob) original['a]() &'a string {
 	return &g.original_
 }
 
 /// The actual glob that was compiled to respect gitignore
 /// semantics.
-pub fn (g &^a Glob) actual[^a]() &^a string {
+pub fn (g &'a Glob) actual['a]() &'a string {
 	return &g.actual_
 }
 
@@ -149,7 +149,7 @@ pub fn Gitignore.empty() Gitignore {
 /// Returns the directory containing this gitignore matcher.
 ///
 /// All matches are done relative to this path.
-pub fn (gi &^a Gitignore) path[^a]() &^a string {
+pub fn (gi &'a Gitignore) path['a]() &'a string {
 	return &gi.root
 }
 
@@ -201,17 +201,17 @@ pub fn (gi &Gitignore) num_whitelists() u64 {
 /// determined by a common suffix of the directory containing this
 /// gitignore) is stripped. If there is no common suffix/prefix overlap,
 /// then `path` is assumed to be relative to this matcher.
-pub fn (gi &^a Gitignore) matched[^a](path string, is_dir bool) Match[GitignoreGlobRef[^a]] {
+pub fn (gi &'a Gitignore) matched['a](path string, is_dir bool) Match[GitignoreGlobRef['a]] {
 	if gi.is_empty() {
-		return Match[GitignoreGlobRef[^a]]{}
+		return Match[GitignoreGlobRef['a]]{}
 	}
 	mut matches := []uint{}
 	return gi.matched_with_scratch(&path, is_dir, mut matches)
 }
 
-fn (gi &^a Gitignore) matched_with_scratch[^a](path &string, is_dir bool, mut matches []uint) Match[GitignoreGlobRef[^a]] {
+fn (gi &'a Gitignore) matched_with_scratch['a](path &string, is_dir bool, mut matches []uint) Match[GitignoreGlobRef['a]] {
 	if gi.is_empty() {
-		return Match[GitignoreGlobRef[^a]]{}
+		return Match[GitignoreGlobRef['a]]{}
 	}
 	return gi.matched_stripped_with_scratch(gi.strip(path), is_dir, mut matches)
 }
@@ -237,9 +237,9 @@ fn (gi &^a Gitignore) matched_with_scratch[^a](path &string, is_dir bool, mut ma
 ///
 /// This method panics if the given file path is not under the root path
 /// of this matcher.
-pub fn (gi &^a Gitignore) matched_path_or_any_parents[^a](path string, is_dir bool) Match[GitignoreGlobRef[^a]] {
+pub fn (gi &'a Gitignore) matched_path_or_any_parents['a](path string, is_dir bool) Match[GitignoreGlobRef['a]] {
 	if gi.is_empty() {
-		return Match[GitignoreGlobRef[^a]]{}
+		return Match[GitignoreGlobRef['a]]{}
 	}
 	mut stripped := gi.strip(&path)
 	assert !stripped.starts_with('/'), 'path is expected to be under the root'
@@ -259,21 +259,21 @@ pub fn (gi &^a Gitignore) matched_path_or_any_parents[^a](path string, is_dir bo
 		}
 		stripped = parent
 	}
-	return Match[GitignoreGlobRef[^a]]{}
+	return Match[GitignoreGlobRef['a]]{}
 }
 
 /// Like matched, but takes a path that has already been stripped.
-fn (gi &^a Gitignore) matched_stripped[^a](path string, is_dir bool) Match[GitignoreGlobRef[^a]] {
+fn (gi &'a Gitignore) matched_stripped['a](path string, is_dir bool) Match[GitignoreGlobRef['a]] {
 	if gi.is_empty() {
-		return Match[GitignoreGlobRef[^a]]{}
+		return Match[GitignoreGlobRef['a]]{}
 	}
 	mut matches := []uint{}
 	return gi.matched_stripped_with_scratch(path, is_dir, mut matches)
 }
 
-fn (gi &^a Gitignore) matched_stripped_with_scratch[^a](path string, is_dir bool, mut matches []uint) Match[GitignoreGlobRef[^a]] {
+fn (gi &'a Gitignore) matched_stripped_with_scratch['a](path string, is_dir bool, mut matches []uint) Match[GitignoreGlobRef['a]] {
 	if gi.is_empty() {
-		return Match[GitignoreGlobRef[^a]]{}
+		return Match[GitignoreGlobRef['a]]{}
 	}
 	candidate_path := gitignore_path_for_matching_if_needed(path)
 	candidate := globset.Candidate.new(&candidate_path)
@@ -285,24 +285,24 @@ fn (gi &^a Gitignore) matched_stripped_with_scratch[^a](path string, is_dir bool
 			continue
 		}
 		return if glob.is_whitelist() {
-			Match[GitignoreGlobRef[^a]]{
+			Match[GitignoreGlobRef['a]]{
 				kind:      .whitelist
-				value:     GitignoreGlobRef[^a]{
+				value:     GitignoreGlobRef['a]{
 					glob: glob
 				}
 				has_value: true
 			}
 		} else {
-			Match[GitignoreGlobRef[^a]]{
+			Match[GitignoreGlobRef['a]]{
 				kind:      .ignore
-				value:     GitignoreGlobRef[^a]{
+				value:     GitignoreGlobRef['a]{
 					glob: glob
 				}
 				has_value: true
 			}
 		}
 	}
-	return Match[GitignoreGlobRef[^a]]{}
+	return Match[GitignoreGlobRef['a]]{}
 }
 
 // V-specific: string substrings do not carry a distinct borrow lifetime, so

@@ -29,7 +29,7 @@ fn DirEntry.ignore(entry ignore.DirEntry) DirEntry {
 	}
 }
 
-fn (entry &^a DirEntry) path[^a]() &^a string {
+fn (entry &'a DirEntry) path['a]() &'a string {
 	return match entry.kind {
 		.walkdir { &entry.walkdir_path }
 		.ignore { entry.ignore_entry.path() }

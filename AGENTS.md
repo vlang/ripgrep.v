@@ -78,7 +78,7 @@ Example: custom tagged-union/internal-representation handling.
 Do not drop, silently erase, or leave lifetime-bearing Rust APIs unparameterized in V unless the original code is actually owning/cloning the data or a documented V/compiler limitation forces a deviation.
 
 2. When the Rust API uses lifetimes to express borrowing relationships, translate them with V explicit lifetimes instead of erasing them.
-Use `^a` lifetime parameters, `&^a T` references, `Type[^a]` lifetime-parameterized types, and `fn foo[^a](...)` or `pub fn (x &^a T) bar[^a](...)` for functions and methods.
+Use `'a` lifetime parameters, `&'a T` references, `Type['a]` lifetime-parameterized types, and `fn foo['a](...)` or `pub fn (x &'a T) bar['a](...)` for functions and methods.
 
 3. Do not replace borrowed Rust return values with owned V values just to avoid lifetimes.
 If the Rust return type borrows from `self`, an argument, or nested matcher state, the translated V type should carry the same lifetime relationship.

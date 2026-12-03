@@ -80,18 +80,18 @@ fn (mut rdr StdinReader) read(mut buf []u8) !int {
 // V-specific: owning process readers must not be copied into an `io.Reader`
 // interface value. These adapters let the interface carry a pointer while the
 // original reader keeps its process/file ownership.
-struct CommandReaderRef[^r] {
+struct CommandReaderRef['r] {
 mut:
-	rdr &^r cli.CommandReader
+	rdr &'r cli.CommandReader
 }
 
-fn CommandReaderRef.new[^r](rdr &^r cli.CommandReader) CommandReaderRef[^r] {
-	return CommandReaderRef[^r]{
+fn CommandReaderRef.new['r](rdr &'r cli.CommandReader) CommandReaderRef['r] {
+	return CommandReaderRef['r]{
 		rdr: rdr
 	}
 }
 
-fn (mut rdr CommandReaderRef[^r]) read[^r](mut buf []u8) !int {
+fn (mut rdr CommandReaderRef['r]) read['r](mut buf []u8) !int {
 	return rdr.rdr.read_for_search(mut buf) or {
 		if cli.is_broken_pipe_error(&err) || err.msg() == '' {
 			return io.Eof{}
@@ -100,18 +100,18 @@ fn (mut rdr CommandReaderRef[^r]) read[^r](mut buf []u8) !int {
 	}
 }
 
-struct DecompressionReaderRef[^r] {
+struct DecompressionReaderRef['r] {
 mut:
-	rdr &^r cli.DecompressionReader
+	rdr &'r cli.DecompressionReader
 }
 
-fn DecompressionReaderRef.new[^r](rdr &^r cli.DecompressionReader) DecompressionReaderRef[^r] {
-	return DecompressionReaderRef[^r]{
+fn DecompressionReaderRef.new['r](rdr &'r cli.DecompressionReader) DecompressionReaderRef['r] {
+	return DecompressionReaderRef['r]{
 		rdr: rdr
 	}
 }
 
-fn (mut rdr DecompressionReaderRef[^r]) read[^r](mut buf []u8) !int {
+fn (mut rdr DecompressionReaderRef['r]) read['r](mut buf []u8) !int {
 	return rdr.rdr.read_for_search(mut buf) or {
 		if cli.is_broken_pipe_error(&err) || err.msg() == '' {
 			return io.Eof{}
@@ -300,7 +300,7 @@ pub fn (result SearchResult) has_match() bool {
 ///
 /// It can be expensive to compute statistics, so these are only present
 /// if explicitly enabled in the printer provided by the caller.
-pub fn (result &^a SearchResult) stats[^a]() ?&^a printer.Stats {
+pub fn (result &'a SearchResult) stats['a]() ?&'a printer.Stats {
 	if result.has_stats {
 		return &result.stats_value
 	}

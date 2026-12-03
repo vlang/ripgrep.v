@@ -129,7 +129,7 @@ fn (m &RegexMatcher) captures_at(haystack &[]u8, at uint, mut caps matcher.NoCap
 	return false
 }
 
-fn (m &^a RegexMatcher) non_matching_bytes[^a]() ?&^a matcher.ByteSet {
+fn (m &'a RegexMatcher) non_matching_bytes['a]() ?&'a matcher.ByteSet {
 	_ = m
 	return none
 }
@@ -180,7 +180,7 @@ fn KitchenSink.new() KitchenSink {
 }
 
 /// Return the data written to this sink.
-fn (sink &^a KitchenSink) as_bytes[^a]() &^a []u8 {
+fn (sink &'a KitchenSink) as_bytes['a]() &'a []u8 {
 	return &sink.bytes
 }
 
@@ -188,7 +188,7 @@ fn (mut sink KitchenSink) write_str(s string) {
 	sink.bytes << s.bytes()
 }
 
-fn (mut sink KitchenSink) matched[^b](searcher_ &Searcher, mat &SinkMatch[^b]) !bool {
+fn (mut sink KitchenSink) matched['b](searcher_ &Searcher, mat &SinkMatch['b]) !bool {
 	_ = searcher_
 	assert mat.bytes().len > 0
 	assert mat.lines().count() >= 1
@@ -210,7 +210,7 @@ fn (mut sink KitchenSink) matched[^b](searcher_ &Searcher, mat &SinkMatch[^b]) !
 	return true
 }
 
-fn (mut sink KitchenSink) context[^b](searcher_ &Searcher, ctx &SinkContext[^b]) !bool {
+fn (mut sink KitchenSink) context['b](searcher_ &Searcher, ctx &SinkContext['b]) !bool {
 	_ = searcher_
 	assert ctx.bytes().len > 0
 	assert ctx.lines().count() == 1

@@ -201,16 +201,16 @@ fn find_similar_names(unrecognized &string) []string {
 }
 
 /// A "bag of words" is a set of ngrams.
-type BagOfWords[^a] = []Ngram[^a]
+type BagOfWords['a] = []Ngram['a]
 
 // V-specific: this represents Rust's `Cow<'a, [u8]>` without copying borrowed
 // three-byte windows. Padding bytes are read virtually past the source end.
-struct Ngram[^a] implements IClone {
-	source &^a string
+struct Ngram['a] implements IClone {
+	source &'a string
 	start  int
 }
 
-fn ngram_byte[^a](ngram &Ngram[^a], offset int) u8 {
+fn ngram_byte['a](ngram &Ngram['a], offset int) u8 {
 	index := ngram.start + offset
 	if index < ngram.source.len {
 		return (*ngram.source)[index]
@@ -218,7 +218,7 @@ fn ngram_byte[^a](ngram &Ngram[^a], offset int) u8 {
 	return `!`
 }
 
-fn ngram_compare[^a, ^b](left &Ngram[^a], right &Ngram[^b]) int {
+fn ngram_compare['a, 'b](left &Ngram['a], right &Ngram['b]) int {
 	for offset in 0 .. 3 {
 		left_byte := ngram_byte(left, offset)
 		right_byte := ngram_byte(right, offset)
@@ -232,7 +232,7 @@ fn ngram_compare[^a, ^b](left &Ngram[^a], right &Ngram[^b]) int {
 	return 0
 }
 
-fn ngram_in[^a, ^b](needle &Ngram[^a], haystack BagOfWords[^b]) bool {
+fn ngram_in['a, 'b](needle &Ngram['a], haystack BagOfWords['b]) bool {
 	for candidate in haystack {
 		if ngram_compare(needle, &candidate) == 0 {
 			return true
@@ -242,7 +242,7 @@ fn ngram_in[^a, ^b](needle &Ngram[^a], haystack BagOfWords[^b]) bool {
 }
 
 /// Returns the jaccard index (a measure of similarity) between sets of ngrams.
-fn jaccard_index[^a, ^b](ngrams1 BagOfWords[^a], ngrams2 BagOfWords[^b]) f64 {
+fn jaccard_index['a, 'b](ngrams1 BagOfWords['a], ngrams2 BagOfWords['b]) f64 {
 	mut union_count := ngrams1.len
 	mut intersection := 0
 	for ngram in ngrams2 {
@@ -262,12 +262,12 @@ fn jaccard_index[^a, ^b](ngrams1 BagOfWords[^a], ngrams2 BagOfWords[^b]) f64 {
 ///
 /// If the slice doesn't contain a 3-gram, then one is artificially created by
 /// padding it out with a character that will never appear in a flag name.
-fn ngrams[^a](flag_name &^a string) BagOfWords[^a] {
+fn ngrams['a](flag_name &'a string) BagOfWords['a] {
 	// We only allow ASCII flag names, so we can just use bytes.
 	count := if flag_name.len < 3 { 1 } else { flag_name.len - 2 }
-	mut out := BagOfWords[^a]{}
+	mut out := BagOfWords['a]{}
 	for start in 0 .. count {
-		candidate := Ngram[^a]{
+		candidate := Ngram['a]{
 			source: flag_name
 			start:  start
 		}

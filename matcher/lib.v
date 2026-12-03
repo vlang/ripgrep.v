@@ -731,7 +731,7 @@ pub interface Matcher {
 	/// exists with that byte.
 	///
 	/// By default, this returns `none`.
-	non_matching_bytes[^a]() ?&^a ByteSet
+	non_matching_bytes['a]() ?&'a ByteSet
 	/// If this matcher was compiled as a line oriented matcher, then this
 	/// method returns the line terminator if and only if the line terminator
 	/// never appears in any match produced by this matcher. If this wasn't

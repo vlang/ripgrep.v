@@ -43,12 +43,12 @@ pub fn HyperlinkConfig.default() HyperlinkConfig {
 }
 
 /// Returns the hyperlink environment in this configuration.
-fn (config &^a HyperlinkConfig) environment[^a]() &^a HyperlinkEnvironment {
+fn (config &'a HyperlinkConfig) environment['a]() &'a HyperlinkEnvironment {
 	return &config.inner.get().env_
 }
 
 /// Returns the hyperlink format in this configuration.
-fn (config &^a HyperlinkConfig) format[^a]() &^a HyperlinkFormat {
+fn (config &'a HyperlinkConfig) format['a]() &'a HyperlinkFormat {
 	return &config.inner.get().format_
 }
 
@@ -182,12 +182,12 @@ pub struct HyperlinkAlias implements IClone {
 }
 
 /// Returns the name of the alias.
-pub fn (alias &^a HyperlinkAlias) name[^a]() &^a string {
+pub fn (alias &'a HyperlinkAlias) name['a]() &'a string {
 	return &alias.name_
 }
 
 /// Returns a very short description of this hyperlink alias.
-pub fn (alias &^a HyperlinkAlias) description[^a]() &^a string {
+pub fn (alias &'a HyperlinkAlias) description['a]() &'a string {
 	return &alias.description_
 }
 
@@ -210,7 +210,7 @@ pub fn (alias &HyperlinkAlias) display_priority() ?i16 {
 }
 
 /// Returns the format string of the alias.
-fn (alias &^a HyperlinkAlias) format[^a]() &^a string {
+fn (alias &'a HyperlinkAlias) format['a]() &'a string {
 	return &alias.format_
 }
 
@@ -522,7 +522,7 @@ mut:
 
 /// Interpolate this part using the given `env` and `values`, and write
 /// the result of interpolation to the buffer provided.
-fn (part &HyperlinkPart) interpolate_to[^a](env &HyperlinkEnvironment, values &Values[^a], mut dest []u8) {
+fn (part &HyperlinkPart) interpolate_to['a](env &HyperlinkEnvironment, values &Values['a], mut dest []u8) {
 	match part.kind {
 		.text {
 			dest << part.text
@@ -567,8 +567,8 @@ fn (part &HyperlinkPart) str() string {
 /// This only consists of values that depend on each path or match printed.
 /// Values that are invariant throughout the lifetime of the process are set
 /// via a `HyperlinkEnvironment`.
-struct Values[^a] implements IClone {
-	path   &^a HyperlinkPath
+struct Values['a] implements IClone {
+	path   &'a HyperlinkPath
 	line   ?u64
 	column ?u64
 }
@@ -577,8 +577,8 @@ struct Values[^a] implements IClone {
 ///
 /// Callers may also set the line and column number using the mutator
 /// methods.
-fn Values.new[^a](path &^a HyperlinkPath) Values[^a] {
-	return Values[^a]{
+fn Values.new['a](path &'a HyperlinkPath) Values['a] {
+	return Values['a]{
 		path: path
 	}
 }
@@ -587,8 +587,8 @@ fn Values.new[^a](path &^a HyperlinkPath) Values[^a] {
 ///
 /// If a line number is not set and a hyperlink format contains a `{line}`
 /// variable, then it is interpolated with the value of `1` automatically.
-fn (values Values[^a]) line[^a](line ?u64) Values[^a] {
-	return Values[^a]{
+fn (values Values['a]) line['a](line ?u64) Values['a] {
+	return Values['a]{
 		path:   values.path
 		line:   line
 		column: values.column
@@ -600,8 +600,8 @@ fn (values Values[^a]) line[^a](line ?u64) Values[^a] {
 /// If a column number is not set and a hyperlink format contains a
 /// `{column}` variable, then it is interpolated with the value of `1`
 /// automatically.
-fn (values Values[^a]) column[^a](column ?u64) Values[^a] {
-	return Values[^a]{
+fn (values Values['a]) column['a](column ?u64) Values['a] {
+	return Values['a]{
 		path:   values.path
 		line:   values.line
 		column: column
@@ -649,7 +649,7 @@ fn Interpolator.new(config &HyperlinkConfig) Interpolator {
 /// as an instruction for whether to close the hyperlink or not.
 // V-specific: this receiver is mutable because the reusable buffer is stored
 // directly instead of behind Rust's `RefCell`.
-fn (mut interpolator Interpolator) begin[^a, W](values &Values[^a], mut wtr W) !InterpolatorStatus {
+fn (mut interpolator Interpolator) begin['a, W](values &Values['a], mut wtr W) !InterpolatorStatus {
 	$if W is WriteColor {
 		if interpolator.config.format().is_empty() || !wtr.supports_hyperlinks()
 			|| !wtr.supports_color() {

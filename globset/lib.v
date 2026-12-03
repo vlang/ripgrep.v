@@ -221,7 +221,7 @@ pub fn (kind ErrorKind) str() string {
 }
 
 /// Return the glob that caused this error, if one exists.
-pub fn (err &^a GlobError) glob[^a]() ?&^a string {
+pub fn (err &'a GlobError) glob['a]() ?&'a string {
 	if err.glob_ != none {
 		return unsafe { &err.glob_? }
 	}
@@ -229,7 +229,7 @@ pub fn (err &^a GlobError) glob[^a]() ?&^a string {
 }
 
 /// Return the kind of this error.
-pub fn (err &^a GlobError) kind[^a]() &^a ErrorKind {
+pub fn (err &'a GlobError) kind['a]() &'a ErrorKind {
 	return &err.kind_
 }
 
@@ -264,14 +264,14 @@ fn new_regex(pat &string) !meta.Regex {
 ///
 /// V-specific representation note: this keeps the Rust lifetime parameter but
 /// stores normalized path views as V strings instead of `Cow<[u8]>`.
-pub struct Candidate[^a] implements IClone {
+pub struct Candidate['a] implements IClone {
 	path_     string
 	basename_ string
 	ext_      string
 }
 
 /// Create a new candidate for matching from the given path.
-pub fn Candidate.new[^a](path &^a string) Candidate[^a] {
+pub fn Candidate.new['a](path &'a string) Candidate['a] {
 	return candidate_from_string(path)
 }
 
@@ -283,30 +283,30 @@ pub fn Candidate.new[^a](path &^a string) Candidate[^a] {
 /// invalid UTF-8. However, if the bytes are in some other encoding that
 /// isn't ASCII compatible (for example, UTF-16), then the results of
 /// matching are unspecified.
-pub fn Candidate.from_bytes[^a](path &^a []u8) Candidate[^a] {
+pub fn Candidate.from_bytes['a](path &'a []u8) Candidate['a] {
 	text := path.bytestr()
 	return candidate_from_string(&text)
 }
 
-fn candidate_from_string[^a](path &^a string) Candidate[^a] {
+fn candidate_from_string['a](path &'a string) Candidate['a] {
 	npath := normalize_path(*path)
 	basename := file_name(npath) or { '' }
 	ext := file_name_ext(basename.clone()) or { '' }
-	return Candidate[^a]{
+	return Candidate['a]{
 		path_:     npath
 		basename_: basename
 		ext_:      ext
 	}
 }
 
-fn (candidate &Candidate[^a]) path_prefix[^a](max uint) string {
+fn (candidate &Candidate['a]) path_prefix['a](max uint) string {
 	if candidate.path_.len <= int(max) {
 		return candidate.path_
 	}
 	return unsafe { candidate.path_.substr_unsafe(0, int(max)) }
 }
 
-fn (candidate &Candidate[^a]) path_suffix[^a](max uint) string {
+fn (candidate &Candidate['a]) path_suffix['a](max uint) string {
 	if candidate.path_.len <= int(max) {
 		return candidate.path_
 	}
@@ -333,11 +333,11 @@ fn (mut s LiteralStrategy) add(global_index uint, lit string) {
 	s.entries[lit] = hits
 }
 
-fn (s &LiteralStrategy) is_match[^a](candidate &Candidate[^a]) bool {
+fn (s &LiteralStrategy) is_match['a](candidate &Candidate['a]) bool {
 	return candidate.path_ in s.entries
 }
 
-fn (s &LiteralStrategy) matches_into[^a](candidate &Candidate[^a], mut matches []uint) {
+fn (s &LiteralStrategy) matches_into['a](candidate &Candidate['a], mut matches []uint) {
 	if hits := s.entries[candidate.path_] {
 		matches << hits
 	}
@@ -360,14 +360,14 @@ fn (mut s BasenameLiteralStrategy) add(global_index uint, lit string) {
 	s.entries[lit] = hits
 }
 
-fn (s &BasenameLiteralStrategy) is_match[^a](candidate &Candidate[^a]) bool {
+fn (s &BasenameLiteralStrategy) is_match['a](candidate &Candidate['a]) bool {
 	if candidate.basename_ == '' {
 		return false
 	}
 	return candidate.basename_ in s.entries
 }
 
-fn (s &BasenameLiteralStrategy) matches_into[^a](candidate &Candidate[^a], mut matches []uint) {
+fn (s &BasenameLiteralStrategy) matches_into['a](candidate &Candidate['a], mut matches []uint) {
 	if candidate.basename_ == '' {
 		return
 	}
@@ -393,14 +393,14 @@ fn (mut s ExtensionStrategy) add(global_index uint, ext string) {
 	s.entries[ext] = hits
 }
 
-fn (s &ExtensionStrategy) is_match[^a](candidate &Candidate[^a]) bool {
+fn (s &ExtensionStrategy) is_match['a](candidate &Candidate['a]) bool {
 	if candidate.ext_ == '' {
 		return false
 	}
 	return candidate.ext_ in s.entries
 }
 
-fn (s &ExtensionStrategy) matches_into[^a](candidate &Candidate[^a], mut matches []uint) {
+fn (s &ExtensionStrategy) matches_into['a](candidate &Candidate['a], mut matches []uint) {
 	if candidate.ext_ == '' {
 		return
 	}
@@ -418,7 +418,7 @@ struct PrefixStrategy implements IClone {
 	longest  uint
 }
 
-fn (s &PrefixStrategy) is_match[^a](candidate &Candidate[^a]) bool {
+fn (s &PrefixStrategy) is_match['a](candidate &Candidate['a]) bool {
 	path := candidate.path_prefix(s.longest)
 	for i, pattern in s.patterns {
 		if path.starts_with(pattern) {
@@ -429,7 +429,7 @@ fn (s &PrefixStrategy) is_match[^a](candidate &Candidate[^a]) bool {
 	return false
 }
 
-fn (s &PrefixStrategy) matches_into[^a](candidate &Candidate[^a], mut matches []uint) {
+fn (s &PrefixStrategy) matches_into['a](candidate &Candidate['a], mut matches []uint) {
 	path := candidate.path_prefix(s.longest)
 	for i, pattern in s.patterns {
 		if path.starts_with(pattern) {
@@ -447,7 +447,7 @@ struct SuffixStrategy implements IClone {
 	longest  uint
 }
 
-fn (s &SuffixStrategy) is_match[^a](candidate &Candidate[^a]) bool {
+fn (s &SuffixStrategy) is_match['a](candidate &Candidate['a]) bool {
 	path := candidate.path_suffix(s.longest)
 	for pattern in s.patterns {
 		if path.ends_with(pattern) {
@@ -457,7 +457,7 @@ fn (s &SuffixStrategy) is_match[^a](candidate &Candidate[^a]) bool {
 	return false
 }
 
-fn (s &SuffixStrategy) matches_into[^a](candidate &Candidate[^a], mut matches []uint) {
+fn (s &SuffixStrategy) matches_into['a](candidate &Candidate['a], mut matches []uint) {
 	path := candidate.path_suffix(s.longest)
 	for i, pattern in s.patterns {
 		if path.ends_with(pattern) {
@@ -475,7 +475,7 @@ struct RequiredExtensionStrategy implements IClone {
 	entries map[string][]RequiredExtensionEntry
 }
 
-fn (s &RequiredExtensionStrategy) is_match[^a](candidate &Candidate[^a]) bool {
+fn (s &RequiredExtensionStrategy) is_match['a](candidate &Candidate['a]) bool {
 	if candidate.ext_ == '' {
 		return false
 	}
@@ -489,7 +489,7 @@ fn (s &RequiredExtensionStrategy) is_match[^a](candidate &Candidate[^a]) bool {
 	return false
 }
 
-fn (s &RequiredExtensionStrategy) matches_into[^a](candidate &Candidate[^a], mut matches []uint) {
+fn (s &RequiredExtensionStrategy) matches_into['a](candidate &Candidate['a], mut matches []uint) {
 	if candidate.ext_ == '' {
 		return
 	}
@@ -513,7 +513,7 @@ struct RegexSetStrategy implements IClone {
 	entries []RegexSetEntry
 }
 
-fn (s &RegexSetStrategy) is_match[^a](candidate &Candidate[^a]) bool {
+fn (s &RegexSetStrategy) is_match['a](candidate &Candidate['a]) bool {
 	for entry in s.entries {
 		if entry.matcher.find(candidate.path_) != none {
 			return true
@@ -522,7 +522,7 @@ fn (s &RegexSetStrategy) is_match[^a](candidate &Candidate[^a]) bool {
 	return false
 }
 
-fn (s &RegexSetStrategy) matches_into[^a](candidate &Candidate[^a], mut matches []uint) {
+fn (s &RegexSetStrategy) matches_into['a](candidate &Candidate['a], mut matches []uint) {
 	for entry in s.entries {
 		if entry.matcher.find(candidate.path_) != none {
 			matches << entry.global_index
@@ -530,7 +530,7 @@ fn (s &RegexSetStrategy) matches_into[^a](candidate &Candidate[^a], mut matches 
 	}
 }
 
-fn glob_set_strategy_is_match[^a](strat &GlobSetMatchStrategy, candidate &Candidate[^a]) bool {
+fn glob_set_strategy_is_match['a](strat &GlobSetMatchStrategy, candidate &Candidate['a]) bool {
 	if *strat is LiteralStrategy {
 		return ((*strat) as LiteralStrategy).is_match(candidate)
 	}
@@ -552,7 +552,7 @@ fn glob_set_strategy_is_match[^a](strat &GlobSetMatchStrategy, candidate &Candid
 	return ((*strat) as RegexSetStrategy).is_match(candidate)
 }
 
-fn glob_set_strategy_matches_into[^a](strat &GlobSetMatchStrategy, candidate &Candidate[^a], mut matches []uint) {
+fn glob_set_strategy_matches_into['a](strat &GlobSetMatchStrategy, candidate &Candidate['a], mut matches []uint) {
 	if *strat is LiteralStrategy {
 		((*strat) as LiteralStrategy).matches_into(candidate, mut matches)
 		return
@@ -768,7 +768,7 @@ pub fn (gs &GlobSet) is_match(path string) bool {
 ///
 /// This takes a Candidate as input, which can be used to amortize the
 /// cost of preparing a path for matching.
-pub fn (gs &GlobSet) is_match_candidate[^a](path &Candidate[^a]) bool {
+pub fn (gs &GlobSet) is_match_candidate['a](path &Candidate['a]) bool {
 	if gs.is_empty() {
 		return false
 	}
@@ -807,7 +807,7 @@ pub fn (gs &GlobSet) matches_all(path string) bool {
 ///
 /// This will return true if the set of globs is empty, as in that case all
 /// `0` of the globs will match.
-pub fn (gs &GlobSet) matches_all_candidate[^a](path &Candidate[^a]) bool {
+pub fn (gs &GlobSet) matches_all_candidate['a](path &Candidate['a]) bool {
 	for i in 0 .. gs.strats.len {
 		if !glob_set_strategy_is_match(&gs.strats[i], path) {
 			return false
@@ -828,7 +828,7 @@ pub fn (gs &GlobSet) matches(path string) []uint {
 ///
 /// This takes a Candidate as input, which can be used to amortize the
 /// cost of preparing a path for matching.
-pub fn (gs &GlobSet) matches_candidate[^a](path &Candidate[^a]) []uint {
+pub fn (gs &GlobSet) matches_candidate['a](path &Candidate['a]) []uint {
 	mut into := []uint{}
 	if gs.is_empty() {
 		return into
@@ -857,7 +857,7 @@ pub fn (gs &GlobSet) matches_into(path string, mut into []uint) {
 ///
 /// This takes a Candidate as input, which can be used to amortize the
 /// cost of preparing a path for matching.
-pub fn (gs &GlobSet) matches_candidate_into[^a](path &Candidate[^a], mut into []uint) {
+pub fn (gs &GlobSet) matches_candidate_into['a](path &Candidate['a], mut into []uint) {
 	into.clear()
 	if gs.is_empty() {
 		return

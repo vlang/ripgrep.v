@@ -37,7 +37,7 @@ fn TempDir.new() !TempDir {
 }
 
 // Return the underlying path to this temporary directory.
-fn (td &^a TempDir) path[^a]() &^a string {
+fn (td &'a TempDir) path['a]() &'a string {
 	return &td.dir
 }
 

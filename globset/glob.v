@@ -321,7 +321,7 @@ pub fn (g &Glob) compile_matcher() GlobMatcher {
 }
 
 /// Returns the original glob pattern used to build this pattern.
-pub fn (g &^a Glob) glob[^a]() &^a string {
+pub fn (g &'a Glob) glob['a]() &'a string {
 	return &g.glob_
 }
 
@@ -339,7 +339,7 @@ pub fn (g &^a Glob) glob[^a]() &^a string {
 /// API is not suitable for this since it matches on `&str`, but its
 /// [`bytes::Regex`](https://docs.rs/regex/*/regex/bytes/struct.Regex.html)
 /// API is suitable for this.
-pub fn (g &^a Glob) regex[^a]() &^a string {
+pub fn (g &'a Glob) regex['a]() &'a string {
 	return &g.re_
 }
 
@@ -544,7 +544,7 @@ fn (g &Glob) suffix() ?(string, bool) {
 /// glob `foo` only matches when a file path has a basename of `foo`, but
 /// doesn't *always* match when a file path has a basename of `foo`. e.g.,
 /// `foo` doesn't match `abc/foo`.
-fn (g &^a Glob) basename_tokens[^a]() ?&^a []Token {
+fn (g &'a Glob) basename_tokens['a]() ?&'a []Token {
 	if g.opts.case_insensitive || g.tokens.tokens.len == 0 {
 		return none
 	}
@@ -621,12 +621,12 @@ pub fn (gm &GlobMatcher) is_match(path string) bool {
 }
 
 /// Tests whether the given path matches this pattern or not.
-pub fn (gm &GlobMatcher) is_match_candidate[^a](path &Candidate[^a]) bool {
+pub fn (gm &GlobMatcher) is_match_candidate['a](path &Candidate['a]) bool {
 	return gm.re.find(path.path_) != none
 }
 
 /// Returns the `Glob` used to compile this matcher.
-pub fn (gm &^a GlobMatcher) glob[^a]() &^a Glob {
+pub fn (gm &'a GlobMatcher) glob['a]() &'a Glob {
 	return &gm.pat
 }
 
@@ -635,10 +635,10 @@ pub fn (gm &^a GlobMatcher) glob[^a]() &^a Glob {
 /// This builder enables configuring the match semantics of a pattern. For
 /// example, one can make matching case insensitive.
 ///
-/// The lifetime `^a` refers to the lifetime of the pattern string.
-pub struct GlobBuilder[^a] implements IClone {
+/// The lifetime `'a` refers to the lifetime of the pattern string.
+pub struct GlobBuilder['a] implements IClone {
 	/// The glob pattern to compile.
-	glob &^a string
+	glob &'a string
 mut:
 	/// Options for the pattern.
 	opts GlobOptions
@@ -647,15 +647,15 @@ mut:
 /// Create a new builder for the pattern given.
 ///
 /// The pattern is not compiled until `build` is called.
-pub fn GlobBuilder.new[^a](glob &^a string) GlobBuilder[^a] {
-	return GlobBuilder[^a]{
+pub fn GlobBuilder.new['a](glob &'a string) GlobBuilder['a] {
+	return GlobBuilder['a]{
 		glob: glob
 		opts: glob_options_default()
 	}
 }
 
 /// Parses and builds the pattern.
-pub fn (builder &GlobBuilder[^a]) build() !Glob {
+pub fn (builder &GlobBuilder['a]) build() !Glob {
 	mut parser := Parser{
 		glob:                   builder.glob
 		alternates_stack:       []int{}
@@ -699,7 +699,7 @@ pub fn (builder &GlobBuilder[^a]) build() !Glob {
 /// Toggle whether the pattern matches case insensitively or not.
 ///
 /// This is disabled by default.
-pub fn (mut builder GlobBuilder[^a]) case_insensitive[^a](yes bool) &GlobBuilder[^a] {
+pub fn (mut builder GlobBuilder['a]) case_insensitive['a](yes bool) &GlobBuilder['a] {
 	builder.opts.case_insensitive = yes
 	return builder
 }
@@ -707,7 +707,7 @@ pub fn (mut builder GlobBuilder[^a]) case_insensitive[^a](yes bool) &GlobBuilder
 /// Toggle whether a literal `/` is required to match a path separator.
 ///
 /// By default this is false: `*` and `?` will match `/`.
-pub fn (mut builder GlobBuilder[^a]) literal_separator[^a](yes bool) &GlobBuilder[^a] {
+pub fn (mut builder GlobBuilder['a]) literal_separator['a](yes bool) &GlobBuilder['a] {
 	builder.opts.literal_separator = yes
 	return builder
 }
@@ -720,7 +720,7 @@ pub fn (mut builder GlobBuilder[^a]) literal_separator[^a](yes bool) &GlobBuilde
 /// This is enabled by default on platforms where `\` is not a
 /// path separator and disabled by default on platforms where `\`
 /// is a path separator.
-pub fn (mut builder GlobBuilder[^a]) backslash_escape[^a](yes bool) &GlobBuilder[^a] {
+pub fn (mut builder GlobBuilder['a]) backslash_escape['a](yes bool) &GlobBuilder['a] {
 	builder.opts.backslash_escape = yes
 	return builder
 }
@@ -731,7 +731,7 @@ pub fn (mut builder GlobBuilder[^a]) backslash_escape[^a](yes bool) &GlobBuilder
 /// `foo` and `foo.txt`.
 ///
 /// By default this is false.
-pub fn (mut builder GlobBuilder[^a]) empty_alternates[^a](yes bool) &GlobBuilder[^a] {
+pub fn (mut builder GlobBuilder['a]) empty_alternates['a](yes bool) &GlobBuilder['a] {
 	builder.opts.empty_alternates = yes
 	return builder
 }
@@ -747,7 +747,7 @@ pub fn (mut builder GlobBuilder[^a]) empty_alternates[^a](yes bool) &GlobBuilder
 /// worse failure modes since the glob parser becomes more permissive. You
 /// might want to enable this when compatibility (e.g., with POSIX glob
 /// implementations) is more important than good error messages.
-pub fn (mut builder GlobBuilder[^a]) allow_unclosed_class[^a](yes bool) &GlobBuilder[^a] {
+pub fn (mut builder GlobBuilder['a]) allow_unclosed_class['a](yes bool) &GlobBuilder['a] {
 	builder.opts.allow_unclosed_class = yes
 	return builder
 }
@@ -860,9 +860,9 @@ fn ascii_needs_regex_escape(b u8) bool {
 		`#`, `&`, `-`, `~`]
 }
 
-struct Parser[^a] {
+struct Parser['a] {
 	/// The glob to parse.
-	glob &^a string
+	glob &'a string
 mut:
 	/// Marks the index in `stack` where the alternation started.
 	alternates_stack     []int
@@ -887,17 +887,17 @@ mut:
 	/// trying to parse something like `[[[[[[[[[[[[[[[[[[[[[[[...`.
 	found_unclosed_class bool
 	/// Glob options, which may influence parsing.
-	opts                 &^a GlobOptions
+	opts                 &'a GlobOptions
 }
 
-fn (p &Parser[^a]) mk_error(kind ErrorKind) GlobError {
+fn (p &Parser['a]) mk_error(kind ErrorKind) GlobError {
 	return GlobError{
 		glob_: (*p.glob).to_owned()
 		kind_: kind
 	}
 }
 
-fn (mut p Parser[^a]) parse() ! {
+fn (mut p Parser['a]) parse() ! {
 	for {
 		ch := p.bump() or { break }
 		match ch {
@@ -933,12 +933,12 @@ fn (mut p Parser[^a]) parse() ! {
 	}
 }
 
-fn (mut p Parser[^a]) push_alternate() ! {
+fn (mut p Parser['a]) push_alternate() ! {
 	p.alternates_stack << p.branches.len
 	p.branches << Tokens.default()
 }
 
-fn (mut p Parser[^a]) pop_alternate() ! {
+fn (mut p Parser['a]) pop_alternate() ! {
 	if p.alternates_stack.len == 0 {
 		return p.mk_error(ErrorKind.unopened_alternates())
 	}
@@ -953,28 +953,28 @@ fn (mut p Parser[^a]) pop_alternate() ! {
 	p.push_token(token_alternates(patterns))!
 }
 
-fn (mut p Parser[^a]) push_token(tok Token) ! {
+fn (mut p Parser['a]) push_token(tok Token) ! {
 	if p.branches.len == 0 {
 		return p.mk_error(ErrorKind.unopened_alternates())
 	}
 	p.branches[p.branches.len - 1].push(tok)
 }
 
-fn (mut p Parser[^a]) pop_token() !Token {
+fn (mut p Parser['a]) pop_token() !Token {
 	if p.branches.len == 0 {
 		return p.mk_error(ErrorKind.unopened_alternates())
 	}
 	return p.branches[p.branches.len - 1].pop() or { panic('missing token in parser') }
 }
 
-fn (p &Parser[^a]) have_tokens() !bool {
+fn (p &Parser['a]) have_tokens() !bool {
 	if p.branches.len == 0 {
 		return p.mk_error(ErrorKind.unopened_alternates())
 	}
 	return !p.branches[p.branches.len - 1].is_empty()
 }
 
-fn (mut p Parser[^a]) parse_comma() ! {
+fn (mut p Parser['a]) parse_comma() ! {
 	// If we aren't inside a group alternation, then don't
 	// treat commas specially. Otherwise, we need to start
 	// a new alternate branch.
@@ -985,7 +985,7 @@ fn (mut p Parser[^a]) parse_comma() ! {
 	p.branches << Tokens.default()
 }
 
-fn (mut p Parser[^a]) parse_backslash() ! {
+fn (mut p Parser['a]) parse_backslash() ! {
 	if p.opts.backslash_escape {
 		next := p.bump() or { return p.mk_error(ErrorKind.dangling_escape()) }
 		p.push_token(token_literal(next))!
@@ -998,7 +998,7 @@ fn (mut p Parser[^a]) parse_backslash() ! {
 	}
 }
 
-fn (mut p Parser[^a]) parse_star() ! {
+fn (mut p Parser['a]) parse_star() ! {
 	prev := p.prev
 	next_star := p.peek() or {
 		p.push_token(token_zero_or_more())!
@@ -1059,7 +1059,7 @@ fn (mut p Parser[^a]) parse_star() ! {
 	}
 }
 
-fn (p &Parser[^a]) add_to_last_range[^a](range TokenRange, add rune) !TokenRange {
+fn (p &Parser['a]) add_to_last_range['a](range TokenRange, add rune) !TokenRange {
 	if add < range.start {
 		glob_err := GlobError{
 			glob_: (*p.glob).to_owned()
@@ -1073,7 +1073,7 @@ fn (p &Parser[^a]) add_to_last_range[^a](range TokenRange, add rune) !TokenRange
 	}
 }
 
-fn (mut p Parser[^a]) parse_class() ! {
+fn (mut p Parser['a]) parse_class() ! {
 	// Save parser state for potential rollback to literal '[' parsing.
 	saved_index := p.index
 	saved_prev := p.prev
@@ -1153,7 +1153,7 @@ fn (mut p Parser[^a]) parse_class() ! {
 	p.push_token(token_class(negated, ranges))!
 }
 
-fn (mut p Parser[^a]) bump() ?rune {
+fn (mut p Parser['a]) bump() ?rune {
 	p.prev = p.cur
 	if p.index >= p.chars.len {
 		p.cur = none
@@ -1165,7 +1165,7 @@ fn (mut p Parser[^a]) bump() ?rune {
 	return ch
 }
 
-fn (p &Parser[^a]) peek() ?rune {
+fn (p &Parser['a]) peek() ?rune {
 	if p.index >= p.chars.len {
 		return none
 	}

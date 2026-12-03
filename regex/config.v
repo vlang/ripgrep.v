@@ -167,12 +167,12 @@ fn ConfiguredHIR.new(config Config, patterns &[]string) !ConfiguredHIR {
 }
 
 /// Return a reference to the underlying configuration.
-pub fn (chir &^a ConfiguredHIR) config[^a]() &^a Config {
+pub fn (chir &'a ConfiguredHIR) config['a]() &'a Config {
 	return &chir.config
 }
 
 /// Return a reference to the underlying HIR.
-pub fn (chir &^a ConfiguredHIR) hir[^a]() &^a Hir {
+pub fn (chir &'a ConfiguredHIR) hir['a]() &'a Hir {
 	return &chir.hir
 }
 
