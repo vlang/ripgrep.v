@@ -122,7 +122,7 @@ mut:
 }
 
 /// Write the given path to the underlying writer.
-pub fn (mut pp PathPrinter[W]) write[^p](path &^p string) ! {
+pub fn (mut pp PathPrinter[W]) write['p](path &'p string) ! {
 	$if W is WriteColor {
 		mut ppath := PrinterPath.new(path).with_separator(pp.config.separator)
 		defer {
@@ -153,7 +153,7 @@ pub fn (mut pp PathPrinter[W]) flush() ! {
 }
 
 /// Starts a hyperlink span when applicable.
-fn (mut pp PathPrinter[W]) start_hyperlink[^p](mut path PrinterPath[^p]) !InterpolatorStatus {
+fn (mut pp PathPrinter[W]) start_hyperlink['p](mut path PrinterPath['p]) !InterpolatorStatus {
 	$if W is WriteColor {
 		if pp.config.hyperlink.format().is_empty() {
 			return InterpolatorStatus.inactive()

@@ -196,7 +196,7 @@ fn mkpaths(paths []string) []string {
 
 fn assert_paths(prefix string, builder &WalkBuilder, expected []string) {
 	want := mkpaths(expected)
-	got := walk_collect(prefix, builder)
+	got := walk_collect(prefix.clone(), builder)
 	if got != want {
 		panic('single threaded got ${got}, want ${want}')
 	}

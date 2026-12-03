@@ -16,11 +16,11 @@ line tools.
 /// example, if there are one or more whitelist globs and a file path doesn't
 /// match any glob in the set, then the file path is considered to be ignored.
 ///
-/// The lifetime `^a` refers to the lifetime of the matcher that produced
+/// The lifetime `'a` refers to the lifetime of the matcher that produced
 /// this glob.
-pub struct OverrideGlob[^a] implements IClone {
+pub struct OverrideGlob['a] implements IClone {
 	kind OverrideGlobInner
-	glob ?GitignoreGlobRef[^a]
+	glob ?GitignoreGlobRef['a]
 }
 
 enum OverrideGlobInner {
@@ -28,14 +28,14 @@ enum OverrideGlobInner {
 	matched
 }
 
-fn OverrideGlob.unmatched[^a]() OverrideGlob[^a] {
-	return OverrideGlob[^a]{
+fn OverrideGlob.unmatched['a]() OverrideGlob['a] {
+	return OverrideGlob['a]{
 		kind: .unmatched_ignore
 	}
 }
 
-fn OverrideGlob.matched[^a](glob GitignoreGlobRef[^a]) OverrideGlob[^a] {
-	return OverrideGlob[^a]{
+fn OverrideGlob.matched['a](glob GitignoreGlobRef['a]) OverrideGlob['a] {
+	return OverrideGlob['a]{
 		kind: .matched
 		glob: glob
 	}
@@ -56,7 +56,7 @@ pub fn Override.empty() Override {
 /// Returns the directory of this override set.
 ///
 /// All matches are done relative to this path.
-pub fn (o &^a Override) path[^a]() &^a string {
+pub fn (o &'a Override) path['a]() &'a string {
 	return o.matcher.path()
 }
 
@@ -95,13 +95,13 @@ pub fn (o Override) num_whitelists() u64 {
 /// given) is stripped. If there is no common suffix/prefix overlap, then
 /// `path` is assumed to reside in the same directory as the root path for
 /// this set of overrides.
-pub fn (o &^a Override) matched[^a](path string, is_dir bool) Match[OverrideGlob[^a]] {
+pub fn (o &'a Override) matched['a](path string, is_dir bool) Match[OverrideGlob['a]] {
 	if o.is_empty() {
-		return Match[OverrideGlob[^a]]{}
+		return Match[OverrideGlob['a]]{}
 	}
 	mat := o.matcher.matched(path, is_dir)
 	if mat.is_none() && o.num_whitelists() > 0 && !is_dir {
-		return Match[OverrideGlob[^a]]{
+		return Match[OverrideGlob['a]]{
 			kind:      .ignore
 			value:     OverrideGlob.unmatched()
 			has_value: true
@@ -109,20 +109,20 @@ pub fn (o &^a Override) matched[^a](path string, is_dir bool) Match[OverrideGlob
 	}
 	if giglob := mat.inner() {
 		if mat.is_ignore() {
-			return Match[OverrideGlob[^a]]{
+			return Match[OverrideGlob['a]]{
 				kind:      .whitelist
 				value:     OverrideGlob.matched(*giglob)
 				has_value: true
 			}
 		} else if mat.is_whitelist() {
-			return Match[OverrideGlob[^a]]{
+			return Match[OverrideGlob['a]]{
 				kind:      .ignore
 				value:     OverrideGlob.matched(*giglob)
 				has_value: true
 			}
 		}
 	}
-	return Match[OverrideGlob[^a]]{}
+	return Match[OverrideGlob['a]]{}
 }
 
 /// Builds a matcher for a set of glob overrides.

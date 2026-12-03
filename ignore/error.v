@@ -224,7 +224,7 @@ pub fn (err &IgnoreError) is_io() bool {
 //
 // V-specific: the direct `.io` IgnoreError is the normalized owned form of
 // the original IError.
-pub fn (err &^a IgnoreError) io_error[^a]() ?&^a IgnoreError {
+pub fn (err &'a IgnoreError) io_error['a]() ?&'a IgnoreError {
 	match err.kind {
 		.partial, .with_line_number, .with_path, .with_depth {
 			if err.nested.len == 1 {

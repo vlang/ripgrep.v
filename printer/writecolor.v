@@ -102,7 +102,7 @@ pub struct ParseColorError implements IClone {
 }
 
 /// Return the string that couldn't be parsed as a valid color.
-pub fn (err &^a ParseColorError) invalid[^a]() &^a string {
+pub fn (err &'a ParseColorError) invalid['a]() &'a string {
 	return &err.given
 }
 
@@ -259,14 +259,14 @@ pub fn (mut spec ColorSpec) set_italic(value bool) {
 	spec.italic = value
 }
 
-pub fn (spec &^a ColorSpec) fg[^a]() ?&^a Color {
+pub fn (spec &'a ColorSpec) fg['a]() ?&'a Color {
 	if spec.fg != none {
 		return unsafe { &spec.fg? }
 	}
 	return none
 }
 
-pub fn (spec &^a ColorSpec) bg[^a]() ?&^a Color {
+pub fn (spec &'a ColorSpec) bg['a]() ?&'a Color {
 	if spec.bg != none {
 		return unsafe { &spec.bg? }
 	}

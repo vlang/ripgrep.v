@@ -42,9 +42,9 @@ $if windows {
 	#include <windows.h>
 	#include <io.h>
 	fn C._get_osfhandle(fd int) voidptr
-	fn C.CreateFileMappingW(file voidptr, attributes voidptr, protect u32, size_high u32, size_low u32, name voidptr) voidptr
+	fn C.CreateFileMappingW(file voidptr, attributes voidptr, protect u32, size_high u32, size_low u32, name &u16) voidptr
 	fn C.MapViewOfFile(mapping voidptr, access u32, offset_high u32, offset_low u32, bytes uint) voidptr
-	fn C.UnmapViewOfFile(address voidptr) bool
+	fn C.UnmapViewOfFile(address voidptr) i32
 	fn C.CloseHandle(handle voidptr) bool
 }
 
@@ -57,7 +57,7 @@ interface IClone {}
 pub interface SearchMatcher {
 	find_at(haystack &[]u8, at uint) !matcher.FallibleMatch
 	shortest_match_at(haystack &[]u8, at uint) !matcher.FallibleUsize
-	non_matching_bytes[^a]() ?&^a matcher.ByteSet
+	non_matching_bytes['a]() ?&'a matcher.ByteSet
 	line_terminator() ?matcher.LineTerminator
 	find_candidate_line(haystack &[]u8) !matcher.FallibleLineMatchKind
 }
@@ -342,7 +342,7 @@ fn (choice MmapChoice) open(mut file os.File, path string, has_path bool) ?Mmap 
 		// assertion that using memory maps is safe.
 		data := &u8(C.mmap(C.NULL, size, C.PROT_READ, C.MAP_PRIVATE, file.fd,
 			i64(0)))
-		if data == &u8(C.MAP_FAILED) || isnil(data) {
+		if data == unsafe { &u8(C.MAP_FAILED) } || isnil(data) {
 			log_mmap_error(path, has_path, os.last_error().msg())
 			return none
 		}
@@ -424,7 +424,7 @@ pub fn Encoding.new(label &string) !Encoding {
 }
 
 // V-specific: Return the canonical encoding label stored by the V representation.
-pub fn (encoding &^a Encoding) canonical_label[^a]() &^a string {
+pub fn (encoding &'a Encoding) canonical_label['a]() &'a string {
 	return &encoding.label
 }
 
@@ -1040,19 +1040,19 @@ pub fn (mut s Searcher) free() {
 }
 
 // V-specific: adapt a borrowed byte slice to `io.Reader` for transcoding.
-struct SearchSliceReader[^a] {
-	bytes &^a []u8
+struct SearchSliceReader['a] {
+	bytes &'a []u8
 mut:
 	pos int
 }
 
-fn SearchSliceReader.new[^a](slice &^a []u8) SearchSliceReader[^a] {
-	return SearchSliceReader[^a]{
+fn SearchSliceReader.new['a](slice &'a []u8) SearchSliceReader['a] {
+	return SearchSliceReader['a]{
 		bytes: slice
 	}
 }
 
-fn (mut rdr SearchSliceReader[^a]) read[^a](mut buf []u8) !int {
+fn (mut rdr SearchSliceReader['a]) read['a](mut buf []u8) !int {
 	if rdr.pos >= rdr.bytes.len {
 		return io.Eof{}
 	}
@@ -1068,7 +1068,7 @@ fn (mut rdr SearchSliceReader[^a]) read[^a](mut buf []u8) !int {
 /// memory maps will help the search run faster, then this will use
 /// memory maps. For this reason, callers should prefer using this method
 /// or `search_file` over the more generic `search_reader` when possible.
-pub fn (mut s Searcher) search_path[^m, ^p](matcher_ &^m SearchMatcher, path &^p string, write_to Sink) ! {
+pub fn (mut s Searcher) search_path['m, 'p](matcher_ &'m SearchMatcher, path &'p string, write_to Sink) ! {
 	mut file := os.open(*path) or { return err }
 	defer {
 		file.close()
@@ -1082,11 +1082,11 @@ pub fn (mut s Searcher) search_path[^m, ^p](matcher_ &^m SearchMatcher, path &^p
 /// memory maps will help the search run faster, then this will use
 /// memory maps. For this reason, callers should prefer using this method
 /// or `search_path` over the more generic `search_reader` when possible.
-pub fn (mut s Searcher) search_file[^m](matcher_ &^m SearchMatcher, mut file os.File, write_to Sink) ! {
+pub fn (mut s Searcher) search_file['m](matcher_ &'m SearchMatcher, mut file os.File, write_to Sink) ! {
 	s.search_file_maybe_path(matcher_, mut file, '', false, write_to)!
 }
 
-fn (mut s Searcher) search_file_maybe_path[^m](matcher_ &^m SearchMatcher, mut file os.File, path string, has_path bool, write_to Sink) ! {
+fn (mut s Searcher) search_file_maybe_path['m](matcher_ &'m SearchMatcher, mut file os.File, path string, has_path bool, write_to Sink) ! {
 	$if !macos {
 		if mmap := s.config.mmap.open(mut file, path, has_path) {
 			defer {
@@ -1116,7 +1116,7 @@ fn (mut s Searcher) search_file_maybe_path[^m](matcher_ &^m SearchMatcher, mut f
 	}
 }
 
-fn (mut s Searcher) search_reader_by_line[^m, ^r](matcher_ &^m SearchMatcher, read_from &^r io.Reader, write_to Sink) ! {
+fn (mut s Searcher) search_reader_by_line['m, 'r](matcher_ &'m SearchMatcher, read_from &'r io.Reader, write_to Sink) ! {
 	mut rdr := LineBufferReader.new(read_from, &s.line_buffer)
 	mut search := ReadByLine.new(s, matcher_ref_value(matcher_), rdr, sink_ref_value(&write_to))
 	search.run()!
@@ -1133,7 +1133,7 @@ fn (mut s Searcher) search_reader_by_line[^m, ^r](matcher_ &^m SearchMatcher, re
 /// one should try to use higher level APIs (e.g., searching by file or
 /// file path) so that memory maps can be used if they are available and
 /// enabled.
-pub fn (mut s Searcher) search_reader[^m](matcher_ &^m SearchMatcher, mut read_from io.Reader, write_to Sink) ! {
+pub fn (mut s Searcher) search_reader['m](matcher_ &'m SearchMatcher, mut read_from io.Reader, write_to Sink) ! {
 	s.check_config(matcher_)!
 
 	if s.multi_line_with_matcher(matcher_) {
@@ -1154,7 +1154,7 @@ pub fn (mut s Searcher) search_reader[^m](matcher_ &^m SearchMatcher, mut read_f
 
 /// Execute a search over the given slice and write the results to the
 /// given sink.
-pub fn (mut s Searcher) search_slice[^m](matcher_ &^m SearchMatcher, slice []u8, write_to Sink) ! {
+pub fn (mut s Searcher) search_slice['m](matcher_ &'m SearchMatcher, slice []u8, write_to Sink) ! {
 	s.check_config(matcher_)!
 
 	// We can search the slice directly, unless we need to do transcoding.
@@ -1309,9 +1309,9 @@ fn decode_iconv(slice []u8, label string) ![]u8 {
 	}
 }
 
-struct TranscodingReader[^r] {
+struct TranscodingReader['r] {
 mut:
-	rdr         &^r io.Reader
+	rdr         &'r io.Reader
 	config      Config
 	initialized bool
 	pending     []u8
@@ -1325,14 +1325,14 @@ mut:
 	finished    bool
 }
 
-fn TranscodingReader.new[^r](rdr &^r io.Reader, config &Config) TranscodingReader[^r] {
-	return TranscodingReader[^r]{
+fn TranscodingReader.new['r](rdr &'r io.Reader, config &Config) TranscodingReader['r] {
+	return TranscodingReader['r]{
 		rdr:    rdr
 		config: config.clone()
 	}
 }
 
-fn (mut rdr TranscodingReader[^r]) read[^r](mut buf []u8) !int {
+fn (mut rdr TranscodingReader['r]) read['r](mut buf []u8) !int {
 	if !rdr.initialized {
 		rdr.initialize()!
 	}
@@ -1353,14 +1353,14 @@ fn (mut rdr TranscodingReader[^r]) read[^r](mut buf []u8) !int {
 	return io.Eof{}
 }
 
-fn (mut rdr TranscodingReader[^r]) close[^r]() {
+fn (mut rdr TranscodingReader['r]) close['r]() {
 	if rdr.iconv_streaming {
 		rdr.iconv_stream.close()
 		rdr.iconv_streaming = false
 	}
 }
 
-fn (mut rdr TranscodingReader[^r]) initialize[^r]() ! {
+fn (mut rdr TranscodingReader['r]) initialize['r]() ! {
 	rdr.initialized = true
 	if rdr.config.encoding != none {
 		encoding := rdr.config.encoding or { return }
@@ -1425,7 +1425,7 @@ fn (mut rdr TranscodingReader[^r]) initialize[^r]() ! {
 	rdr.passthrough = true
 }
 
-fn (mut rdr TranscodingReader[^r]) read_prefix[^r](n int) ![]u8 {
+fn (mut rdr TranscodingReader['r]) read_prefix['r](n int) ![]u8 {
 	mut prefix := []u8{len: n}
 	mut nread_total := 0
 	for nread_total < prefix.len {
@@ -1443,19 +1443,19 @@ fn (mut rdr TranscodingReader[^r]) read_prefix[^r](n int) ![]u8 {
 	return prefix[..nread_total].clone()
 }
 
-fn (mut rdr TranscodingReader[^r]) start_streaming(kind EncodingKind, initial []u8) {
+fn (mut rdr TranscodingReader['r]) start_streaming(kind EncodingKind, initial []u8) {
 	rdr.streaming = true
 	rdr.stream_kind = kind
 	rdr.raw_tail = initial.clone()
 }
 
-fn (mut rdr TranscodingReader[^r]) start_iconv_streaming[^r](label string, initial []u8) ! {
+fn (mut rdr TranscodingReader['r]) start_iconv_streaming['r](label string, initial []u8) ! {
 	rdr.iconv_stream = IconvStream.new(label)!
 	rdr.iconv_streaming = true
 	rdr.raw_tail = initial.clone()
 }
 
-fn (mut rdr TranscodingReader[^r]) read_streaming[^r](mut buf []u8) !int {
+fn (mut rdr TranscodingReader['r]) read_streaming['r](mut buf []u8) !int {
 	for rdr.pending_pos >= rdr.pending.len {
 		rdr.pending = []u8{}
 		rdr.pending_pos = 0
@@ -1492,7 +1492,7 @@ fn (mut rdr TranscodingReader[^r]) read_streaming[^r](mut buf []u8) !int {
 	return ncopy
 }
 
-fn (mut rdr TranscodingReader[^r]) decode_stream_chunk(raw []u8, final bool) []u8 {
+fn (mut rdr TranscodingReader['r]) decode_stream_chunk(raw []u8, final bool) []u8 {
 	match rdr.stream_kind {
 		.utf8 {
 			decoded := decode_utf8_lossy(raw, final)
@@ -1521,7 +1521,7 @@ fn (mut rdr TranscodingReader[^r]) decode_stream_chunk(raw []u8, final bool) []u
 
 // A streaming UTF-16 decoder must retain both an incomplete code unit and a
 // complete high surrogate until the following chunk supplies its low surrogate.
-fn (mut rdr TranscodingReader[^r]) utf16_stream_usable_len[^b, ^r](raw &^b []u8, big_endian bool, final bool) int {
+fn (mut rdr TranscodingReader['r]) utf16_stream_usable_len['b, 'r](raw &'b []u8, big_endian bool, final bool) int {
 	if final {
 		return raw.len
 	}
@@ -1542,7 +1542,7 @@ fn (mut rdr TranscodingReader[^r]) utf16_stream_usable_len[^b, ^r](raw &^b []u8,
 	return usable
 }
 
-fn (mut rdr TranscodingReader[^r]) stream_usable_len(raw []u8, unit int, final bool) int {
+fn (mut rdr TranscodingReader['r]) stream_usable_len(raw []u8, unit int, final bool) int {
 	if final {
 		return raw.len
 	}
@@ -1553,7 +1553,7 @@ fn (mut rdr TranscodingReader[^r]) stream_usable_len(raw []u8, unit int, final b
 	return usable
 }
 
-fn (mut rdr TranscodingReader[^r]) read_iconv_streaming[^r](mut buf []u8) !int {
+fn (mut rdr TranscodingReader['r]) read_iconv_streaming['r](mut buf []u8) !int {
 	for rdr.pending_pos >= rdr.pending.len {
 		rdr.pending = []u8{}
 		rdr.pending_pos = 0
@@ -2640,7 +2640,7 @@ pub fn (s &Searcher) line_terminator() matcher.LineTerminator {
 }
 
 /// Returns the type of binary detection configured on this searcher.
-pub fn (s &^a Searcher) binary_detection[^a]() &^a BinaryDetection {
+pub fn (s &'a Searcher) binary_detection['a]() &'a BinaryDetection {
 	return &s.config.binary
 }
 
@@ -2847,7 +2847,7 @@ pub fn (finish SinkFinish) with_binary_byte_offset(binary_byte_offset ?u64) Sink
 /// yielded by the iterator are guaranteed to be non-empty.
 ///
 /// `'b` refers to the lifetime of the underlying bytes.
-pub struct LineIter[^b] {
+pub struct LineIter['b] {
 	// V-specific: Rust stores this as a borrowed `&'b [u8]`; V's slice value is
 	// the corresponding non-owning view into the active search buffer.
 	bytes   []u8
@@ -2856,15 +2856,15 @@ pub struct LineIter[^b] {
 
 /// Create a new line iterator that yields lines in the given bytes that
 /// are terminated by `line_term`.
-pub fn LineIter.new[^b](line_term u8, bytes []u8) LineIter[^b] {
-	return LineIter[^b]{
+pub fn LineIter.new['b](line_term u8, bytes []u8) LineIter['b] {
+	return LineIter['b]{
 		bytes:   bytes
 		stepper: LineStep.new(line_term, 0, uint(bytes.len))
 	}
 }
 
 // V-specific equivalent of consuming Rust's iterator with `count`.
-pub fn (iter &LineIter[^b]) count[^b]() u64 {
+pub fn (iter &LineIter['b]) count['b]() u64 {
 	mut stepper := iter.stepper
 	mut count := u64(0)
 	for {
@@ -2875,15 +2875,15 @@ pub fn (iter &LineIter[^b]) count[^b]() u64 {
 	return count
 }
 
-pub fn (mut iter LineIter[^b]) next[^b]() ?[]u8 {
+pub fn (mut iter LineIter['b]) next['b]() ?[]u8 {
 	m := iter.stepper.next_match(iter.bytes) or { return none }
 	return iter.bytes[m.start()..m.end()]
 }
 
 /// A type that describes a match reported by a searcher.
-pub struct SinkMatch[^b] implements IClone {
+pub struct SinkMatch['b] implements IClone {
 	line_term_             matcher.LineTerminator = matcher.LineTerminator.default()
-	// V-specific: V slices are already borrowed descriptors, while `^b` keeps
+	// V-specific: V slices are already borrowed descriptors, while `'b` keeps
 	// the Rust lifetime relationship explicit in the type and API.
 	bytes_                 []u8
 	absolute_byte_offset_  u64
@@ -2893,8 +2893,8 @@ pub struct SinkMatch[^b] implements IClone {
 }
 
 // V-specific constructor used where Rust initializes crate-private fields.
-pub fn SinkMatch.new[^b](buffer &^b []u8, bytes_range_in_buffer matcher.Match) SinkMatch[^b] {
-	return SinkMatch[^b]{
+pub fn SinkMatch.new['b](buffer &'b []u8, bytes_range_in_buffer matcher.Match) SinkMatch['b] {
+	return SinkMatch['b]{
 		bytes_:                 buffer[bytes_range_in_buffer.start()..bytes_range_in_buffer.end()]
 		buffer_:                buffer
 		bytes_range_in_buffer_: bytes_range_in_buffer
@@ -2902,8 +2902,8 @@ pub fn SinkMatch.new[^b](buffer &^b []u8, bytes_range_in_buffer matcher.Match) S
 }
 
 // V-specific builder used where Rust initializes crate-private fields.
-pub fn (mat SinkMatch[^b]) with_absolute_byte_offset[^b](absolute_byte_offset u64) SinkMatch[^b] {
-	return SinkMatch[^b]{
+pub fn (mat SinkMatch['b]) with_absolute_byte_offset['b](absolute_byte_offset u64) SinkMatch['b] {
+	return SinkMatch['b]{
 		line_term_:             mat.line_term_
 		bytes_:                 mat.bytes_
 		absolute_byte_offset_:  absolute_byte_offset
@@ -2914,8 +2914,8 @@ pub fn (mat SinkMatch[^b]) with_absolute_byte_offset[^b](absolute_byte_offset u6
 }
 
 // V-specific builder used where Rust initializes crate-private fields.
-pub fn (mat SinkMatch[^b]) with_line_number[^b](line_number ?u64) SinkMatch[^b] {
-	return SinkMatch[^b]{
+pub fn (mat SinkMatch['b]) with_line_number['b](line_number ?u64) SinkMatch['b] {
+	return SinkMatch['b]{
 		line_term_:             mat.line_term_
 		bytes_:                 mat.bytes_
 		absolute_byte_offset_:  mat.absolute_byte_offset_
@@ -2926,8 +2926,8 @@ pub fn (mat SinkMatch[^b]) with_line_number[^b](line_number ?u64) SinkMatch[^b] 
 }
 
 // V-specific builder used where Rust initializes crate-private fields.
-pub fn (mat SinkMatch[^b]) with_line_term[^b](line_term matcher.LineTerminator) SinkMatch[^b] {
-	return SinkMatch[^b]{
+pub fn (mat SinkMatch['b]) with_line_term['b](line_term matcher.LineTerminator) SinkMatch['b] {
+	return SinkMatch['b]{
 		line_term_:             line_term
 		bytes_:                 mat.bytes_
 		absolute_byte_offset_:  mat.absolute_byte_offset_
@@ -2938,7 +2938,7 @@ pub fn (mat SinkMatch[^b]) with_line_term[^b](line_term matcher.LineTerminator) 
 }
 
 /// Exposes as much of the underlying buffer that was search as possible.
-pub fn (mat &SinkMatch[^b]) buffer[^b]() []u8 {
+pub fn (mat &SinkMatch['b]) buffer['b]() []u8 {
 	// V-specific: these getters return a Rust borrow (`&[u8]`, `&[Match]`) as an
 	// explicit view of the field rather than an ownership copy.
 	return unsafe { mat.buffer_ }
@@ -2946,13 +2946,13 @@ pub fn (mat &SinkMatch[^b]) buffer[^b]() []u8 {
 
 /// Returns a range that corresponds to where [`SinkMatch::bytes`] appears
 /// in [`SinkMatch::buffer`].
-pub fn (mat &SinkMatch[^b]) bytes_range_in_buffer[^b]() matcher.Match {
+pub fn (mat &SinkMatch['b]) bytes_range_in_buffer['b]() matcher.Match {
 	return mat.bytes_range_in_buffer_.clone()
 }
 
 /// Returns the bytes for all matching lines, including the line
 /// terminators, if they exist.
-pub fn (mat &SinkMatch[^b]) bytes[^b]() []u8 {
+pub fn (mat &SinkMatch['b]) bytes['b]() []u8 {
 	return unsafe { mat.bytes_ }
 }
 
@@ -2960,7 +2960,7 @@ pub fn (mat &SinkMatch[^b]) bytes[^b]() []u8 {
 /// offset is absolute in that it is relative to the very beginning of the
 /// input in a search, and can never be relied upon to be a valid index
 /// into an in-memory slice.
-pub fn (mat &SinkMatch[^b]) absolute_byte_offset[^b]() u64 {
+pub fn (mat &SinkMatch['b]) absolute_byte_offset['b]() u64 {
 	return mat.absolute_byte_offset_
 }
 
@@ -2968,7 +2968,7 @@ pub fn (mat &SinkMatch[^b]) absolute_byte_offset[^b]() u64 {
 ///
 /// Line numbers are only available when the search builder is instructed
 /// to compute them.
-pub fn (mat &SinkMatch[^b]) line_number[^b]() ?u64 {
+pub fn (mat &SinkMatch['b]) line_number['b]() ?u64 {
 	return mat.line_number_
 }
 
@@ -2980,7 +2980,7 @@ pub fn (mat &SinkMatch[^b]) line_number[^b]() ?u64 {
 /// the line terminator).
 ///
 /// Lines yielded by this iterator include their terminators.
-pub fn (mat &SinkMatch[^b]) lines[^b]() LineIter[^b] {
+pub fn (mat &SinkMatch['b]) lines['b]() LineIter['b] {
 	return LineIter.new(mat.line_term_.as_byte(), mat.bytes())
 }
 
@@ -3022,19 +3022,19 @@ pub fn LineStep.new(line_term u8, start uint, end uint) LineStep {
 ///
 /// The range returned includes the line terminator. Ranges are always
 /// non-empty.
-pub fn (mut step LineStep) next[^b](bytes &^b []u8) ?(uint, uint) {
+pub fn (mut step LineStep) next['b](bytes &'b []u8) ?(uint, uint) {
 	return step.next_impl(bytes)
 }
 
 /// Like next, but returns a `Match` instead of a tuple.
 @[inline]
-fn (mut step LineStep) next_match[^b](bytes &^b []u8) ?matcher.Match {
+fn (mut step LineStep) next_match['b](bytes &'b []u8) ?matcher.Match {
 	start, end := step.next_impl(bytes) or { return none }
 	return matcher.Match.new(start, end)
 }
 
 @[inline]
-fn (mut step LineStep) next_impl[^b](bytes_in &^b []u8) ?(uint, uint) {
+fn (mut step LineStep) next_impl['b](bytes_in &'b []u8) ?(uint, uint) {
 	bytes := &(*bytes_in)[..step.end]
 	if line_end := find_byte((*bytes)[step.pos..], step.line_term) {
 		start := step.pos
@@ -3060,7 +3060,7 @@ fn (mut step LineStep) next_impl[^b](bytes_in &^b []u8) ?(uint, uint) {
 }
 
 /// Count the number of occurrences of `line_term` in `bytes`.
-fn count[^b](bytes &^b []u8, line_term u8) u64 {
+fn count['b](bytes &'b []u8, line_term u8) u64 {
 	mut count := u64(0)
 	for byte in *bytes {
 		if byte == line_term {
@@ -3074,7 +3074,7 @@ fn count[^b](bytes &^b []u8, line_term u8) u64 {
 /// the terminator.
 ///
 @[inline]
-fn without_terminator[^b](bytes &^b []u8, line_term matcher.LineTerminator) &^b []u8 {
+fn without_terminator['b](bytes &'b []u8, line_term matcher.LineTerminator) &'b []u8 {
 	term := line_term.as_bytes()
 	start := if bytes.len > term.len { bytes.len - term.len } else { uint(0) }
 	if (*bytes)[start..] == term {
@@ -3088,7 +3088,7 @@ fn without_terminator[^b](bytes &^b []u8, line_term matcher.LineTerminator) &^b 
 ///
 /// Line terminators are considered part of the line they terminate.
 @[inline]
-fn locate[^b](bytes &^b []u8, line_term u8, range matcher.Match) matcher.Match {
+fn locate['b](bytes &'b []u8, line_term u8, range matcher.Match) matcher.Match {
 	line_start := if i := rfind_byte((*bytes)[..range.start()], line_term) {
 		i + 1
 	} else {
@@ -3112,7 +3112,7 @@ fn locate[^b](bytes &^b []u8, line_term u8, range matcher.Match) matcher.Match {
 ///
 /// If `bytes` ends with a line terminator, then the terminator itself is
 /// considered part of the last line.
-fn preceding[^b](bytes &^b []u8, line_term u8, count uint) uint {
+fn preceding['b](bytes &'b []u8, line_term u8, count uint) uint {
 	return preceding_by_pos(bytes, uint(bytes.len), line_term, count)
 }
 
@@ -3125,7 +3125,7 @@ fn preceding[^b](bytes &^b []u8, line_term u8, count uint) uint {
 /// the line that it terminates. For example, given `bytes = b"abc\nxyz\n"`
 /// and `pos = 7`, `preceding(bytes, pos, b'\n', 0)` returns `4` (as does `pos
 /// = 8`) and `preceding(bytes, pos, `b'\n', 1)` returns `0`.
-fn preceding_by_pos[^b](bytes &^b []u8, pos uint, line_term u8, count uint) uint {
+fn preceding_by_pos['b](bytes &'b []u8, pos uint, line_term u8, count uint) uint {
 	mut cur_pos := pos
 	mut remaining := count
 	if cur_pos == 0 {
@@ -3159,12 +3159,12 @@ pub enum SinkContextKind {
 }
 
 /// A type that describes a contextual line reported by a searcher.
-pub struct SinkContext[^b] implements IClone {
+pub struct SinkContext['b] implements IClone {
 	// V-specific: Rust only stores this under `#[cfg(test)]` for
 	// `SinkContext::lines`, but translated V tests compile as normal module
 	// files and still need it.
 	line_term_             matcher.LineTerminator = matcher.LineTerminator.default()
-	// V-specific: V slices are already borrowed descriptors, while `^b` keeps
+	// V-specific: V slices are already borrowed descriptors, while `'b` keeps
 	// the Rust lifetime relationship explicit in the type and API.
 	bytes_                 []u8
 	kind_                  SinkContextKind
@@ -3173,8 +3173,8 @@ pub struct SinkContext[^b] implements IClone {
 }
 
 // V-specific constructor used where Rust initializes crate-private fields.
-fn SinkContext.new[^b](line_term matcher.LineTerminator, bytes &^b []u8, kind SinkContextKind, absolute_byte_offset u64, line_number ?u64) SinkContext[^b] {
-	return SinkContext[^b]{
+fn SinkContext.new['b](line_term matcher.LineTerminator, bytes &'b []u8, kind SinkContextKind, absolute_byte_offset u64, line_number ?u64) SinkContext['b] {
+	return SinkContext['b]{
 		line_term_:            line_term
 		bytes_:                bytes
 		kind_:                 kind
@@ -3184,12 +3184,12 @@ fn SinkContext.new[^b](line_term matcher.LineTerminator, bytes &^b []u8, kind Si
 }
 
 /// Returns the context bytes, including line terminators.
-pub fn (ctx &SinkContext[^b]) bytes[^b]() []u8 {
+pub fn (ctx &SinkContext['b]) bytes['b]() []u8 {
 	return unsafe { ctx.bytes_ }
 }
 
 /// Returns the type of context.
-pub fn (ctx &^a SinkContext[^b]) kind[^a, ^b]() &^a SinkContextKind {
+pub fn (ctx &'a SinkContext['b]) kind['a, 'b]() &'a SinkContextKind {
 	return &ctx.kind_
 }
 
@@ -3199,7 +3199,7 @@ pub fn (ctx &^a SinkContext[^b]) kind[^a, ^b]() &^a SinkContextKind {
 /// the line terminator).
 ///
 /// Lines yielded by this iterator include their terminators.
-fn (ctx &SinkContext[^b]) lines[^b]() LineIter[^b] {
+fn (ctx &SinkContext['b]) lines['b]() LineIter['b] {
 	return LineIter.new(ctx.line_term_.as_byte(), ctx.bytes())
 }
 
@@ -3207,7 +3207,7 @@ fn (ctx &SinkContext[^b]) lines[^b]() LineIter[^b] {
 /// offset is absolute in that it is relative to the very beginning of the
 /// input in a search, and can never be relied upon to be a valid index
 /// into an in-memory slice.
-pub fn (ctx &SinkContext[^b]) absolute_byte_offset[^b]() u64 {
+pub fn (ctx &SinkContext['b]) absolute_byte_offset['b]() u64 {
 	return ctx.absolute_byte_offset_
 }
 
@@ -3215,7 +3215,7 @@ pub fn (ctx &SinkContext[^b]) absolute_byte_offset[^b]() u64 {
 ///
 /// Line numbers are only available when the search builder is instructed to
 /// compute them.
-pub fn (ctx &SinkContext[^b]) line_number[^b]() ?u64 {
+pub fn (ctx &SinkContext['b]) line_number['b]() ?u64 {
 	return ctx.line_number_
 }
 
@@ -3285,7 +3285,7 @@ mut:
 	/// If this returns an error, then searching is stopped immediately,
 	/// `finish` is not called and the error is bubbled back up to the caller
 	/// of the searcher.
-	matched[^b](searcher_ &Searcher, mat &SinkMatch[^b]) !bool
+	matched['b](searcher_ &Searcher, mat &SinkMatch['b]) !bool
 	/// This method is called whenever a context line is found, and is optional
 	/// to implement. By default, it does nothing and returns `true`.
 	///
@@ -3298,7 +3298,7 @@ mut:
 	/// If this returns an error, then searching is stopped immediately,
 	/// `finish` is not called and the error is bubbled back up to the caller
 	/// of the searcher.
-	context[^b](searcher_ &Searcher, ctx &SinkContext[^b]) !bool
+	context['b](searcher_ &Searcher, ctx &SinkContext['b]) !bool
 	/// This method is called whenever a break in contextual lines is found,
 	/// and is optional to implement. By default, it does nothing and returns
 	/// `true`.
@@ -3350,7 +3350,7 @@ mut:
 /// Default implementations of the optional `Sink` behavior.
 pub struct SinkDefaults {}
 
-pub fn (mut sink SinkDefaults) context[^b](searcher_ &Searcher, ctx &SinkContext[^b]) !bool {
+pub fn (mut sink SinkDefaults) context['b](searcher_ &Searcher, ctx &SinkContext['b]) !bool {
 	_ = sink
 	_ = searcher_
 	_ = ctx
@@ -3440,7 +3440,7 @@ pub fn UTF8.new(callback StringSinkCallback) UTF8 {
 	}
 }
 
-pub fn (mut sink UTF8) matched[^b](searcher_ &Searcher, mat &SinkMatch[^b]) !bool {
+pub fn (mut sink UTF8) matched['b](searcher_ &Searcher, mat &SinkMatch['b]) !bool {
 	_ = searcher_
 	matched := mat.bytes()
 	if err := first_utf8_error(matched) {
@@ -3479,7 +3479,7 @@ pub fn Lossy.new(callback StringSinkCallback) Lossy {
 	}
 }
 
-pub fn (mut sink Lossy) matched[^b](searcher_ &Searcher, mat &SinkMatch[^b]) !bool {
+pub fn (mut sink Lossy) matched['b](searcher_ &Searcher, mat &SinkMatch['b]) !bool {
 	_ = searcher_
 	line_number := mat.line_number() or { return error('line numbers not enabled') }
 	return sink.callback(line_number, lossy_utf8_string(mat.bytes()))!
@@ -3510,7 +3510,7 @@ pub fn Bytes.new(callback BytesSinkCallback) Bytes {
 	}
 }
 
-pub fn (mut sink Bytes) matched[^b](searcher_ &Searcher, mat &SinkMatch[^b]) !bool {
+pub fn (mut sink Bytes) matched['b](searcher_ &Searcher, mat &SinkMatch['b]) !bool {
 	_ = searcher_
 	line_number := mat.line_number() or { return error('line numbers not enabled') }
 	return sink.callback(line_number, mat.bytes())!
@@ -3668,12 +3668,12 @@ enum FastMatchResult {
 	switch_to_slow
 }
 
-struct Core[^s] {
+struct Core['s] {
 	// V-specific: interfaces replace the Rust matcher's and sink's generic
 	// parameters while preserving the same owned values.
-	config   &^s Config
+	config   &'s Config
 	matcher_ SearchMatcher
-	searcher &^s Searcher
+	searcher &'s Searcher
 mut:
 	sink                Sink
 	binary              bool
@@ -3689,12 +3689,12 @@ mut:
 	count_              u64
 }
 
-fn Core.new[^s](searcher_ &^s Searcher, matcher_ SearchMatcher, sink Sink, binary bool) Core[^s] {
+fn Core.new['s](searcher_ &'s Searcher, matcher_ SearchMatcher, sink Sink, binary bool) Core['s] {
 	mut line_number := ?u64(none)
 	if searcher_.config.line_number {
 		line_number = u64(1)
 	}
-	core := Core[^s]{
+	core := Core['s]{
 		config:      &searcher_.config
 		matcher_:    matcher_
 		searcher:    searcher_
@@ -3714,42 +3714,42 @@ fn Core.new[^s](searcher_ &^s Searcher, matcher_ SearchMatcher, sink Sink, binar
 	return core
 }
 
-fn (core &Core[^s]) pos[^s]() uint {
+fn (core &Core['s]) pos['s]() uint {
 	return core.pos
 }
 
-fn (mut core Core[^s]) set_pos[^s](pos uint) {
+fn (mut core Core['s]) set_pos['s](pos uint) {
 	core.pos = pos
 }
 
-fn (core &Core[^s]) count[^s]() u64 {
+fn (core &Core['s]) count['s]() u64 {
 	return core.count_
 }
 
-fn (mut core Core[^s]) increment_count[^s]() {
+fn (mut core Core['s]) increment_count['s]() {
 	core.count_++
 }
 
-fn (core &Core[^s]) binary_byte_offset[^s]() ?u64 {
+fn (core &Core['s]) binary_byte_offset['s]() ?u64 {
 	if offset := core.binary_byte_offset_ {
 		return u64(offset)
 	}
 	return none
 }
 
-fn (core &^a Core[^s]) matcher[^a, ^s]() &^a SearchMatcher {
+fn (core &'a Core['s]) matcher['a, 's]() &'a SearchMatcher {
 	return &core.matcher_
 }
 
-fn (mut core Core[^s]) matched[^s](buf []u8, range matcher.Match) !bool {
+fn (mut core Core['s]) matched['s](buf []u8, range matcher.Match) !bool {
 	return core.sink_matched(buf, range)!
 }
 
-fn (mut core Core[^s]) binary_data[^s](binary_byte_offset u64) !bool {
+fn (mut core Core['s]) binary_data['s](binary_byte_offset u64) !bool {
 	return core.sink.binary_data(core.searcher, binary_byte_offset)!
 }
 
-fn (core &Core[^s]) is_match[^s, ^b](line &^b []u8) !bool {
+fn (core &Core['s]) is_match['s, 'b](line &'b []u8) !bool {
 	// We need to strip the line terminator here to match the
 	// semantics of line-by-line searching. Namely, regexes
 	// like `(?m)^$` can match at the final position beyond a
@@ -3763,7 +3763,7 @@ fn (core &Core[^s]) is_match[^s, ^b](line &^b []u8) !bool {
 	return false
 }
 
-fn (mut core Core[^s]) find[^s](slice []u8) !matcher.FallibleMatch {
+fn (mut core Core['s]) find['s](slice []u8) !matcher.FallibleMatch {
 	if core.has_exceeded_match_limit() {
 		return matcher.FallibleMatch.absent()
 	}
@@ -3775,18 +3775,18 @@ fn (mut core Core[^s]) find[^s](slice []u8) !matcher.FallibleMatch {
 	return matcher.FallibleMatch.absent()
 }
 
-fn (mut core Core[^s]) shortest_match[^s, ^b](slice &^b []u8) !matcher.FallibleUsize {
+fn (mut core Core['s]) shortest_match['s, 'b](slice &'b []u8) !matcher.FallibleUsize {
 	if core.has_exceeded_match_limit() {
 		return matcher.FallibleUsize.absent()
 	}
 	return core.matcher_.shortest_match_at(slice, 0)!
 }
 
-fn (mut core Core[^s]) begin[^s]() !bool {
+fn (mut core Core['s]) begin['s]() !bool {
 	return core.sink.begin(core.searcher)!
 }
 
-fn (mut core Core[^s]) finish[^s](byte_count u64, binary_byte_offset ?u64) ! {
+fn (mut core Core['s]) finish['s](byte_count u64, binary_byte_offset ?u64) ! {
 	finish := SinkFinish{
 		byte_count_:         byte_count
 		binary_byte_offset_: binary_byte_offset
@@ -3794,7 +3794,7 @@ fn (mut core Core[^s]) finish[^s](byte_count u64, binary_byte_offset ?u64) ! {
 	core.sink.finish(core.searcher, &finish)!
 }
 
-fn (mut core Core[^s]) match_by_line[^s, ^b](buf &^b []u8) !bool {
+fn (mut core Core['s]) match_by_line['s, 'b](buf &'b []u8) !bool {
 	if core.is_line_by_line_fast() {
 		result := core.match_by_line_fast(buf)!
 		return match result {
@@ -3806,7 +3806,7 @@ fn (mut core Core[^s]) match_by_line[^s, ^b](buf &^b []u8) !bool {
 	return core.match_by_line_slow(buf)!
 }
 
-fn (mut core Core[^s]) roll[^s, ^b](buf &^b []u8) uint {
+fn (mut core Core['s]) roll['s, 'b](buf &'b []u8) uint {
 	consumed := if core.config.max_context() == 0 {
 		buf.len
 	} else {
@@ -3834,7 +3834,7 @@ fn (mut core Core[^s]) roll[^s, ^b](buf &^b []u8) uint {
 	return consumed
 }
 
-fn (mut core Core[^s]) detect_binary[^s, ^b](buf &^b []u8, range matcher.Match) !bool {
+fn (mut core Core['s]) detect_binary['s, 'b](buf &'b []u8, range matcher.Match) !bool {
 	if _ := core.binary_byte_offset_ {
 		if _ := core.config.binary.quit_byte() {
 			return true
@@ -3860,7 +3860,7 @@ fn (mut core Core[^s]) detect_binary[^s, ^b](buf &^b []u8, range matcher.Match) 
 	return false
 }
 
-fn (mut core Core[^s]) before_context_by_line[^s, ^b](buf &^b []u8, upto uint) !bool {
+fn (mut core Core['s]) before_context_by_line['s, 'b](buf &'b []u8, upto uint) !bool {
 	if core.config.before_context == 0 {
 		return true
 	}
@@ -3886,7 +3886,7 @@ fn (mut core Core[^s]) before_context_by_line[^s, ^b](buf &^b []u8, upto uint) !
 	return true
 }
 
-fn (mut core Core[^s]) after_context_by_line[^s, ^b](buf &^b []u8, upto uint) !bool {
+fn (mut core Core['s]) after_context_by_line['s, 'b](buf &'b []u8, upto uint) !bool {
 	if core.after_context_left == 0 {
 		return true
 	}
@@ -3913,7 +3913,7 @@ fn (mut core Core[^s]) after_context_by_line[^s, ^b](buf &^b []u8, upto uint) !b
 	return true
 }
 
-fn (mut core Core[^s]) other_context_by_line[^s, ^b](buf &^b []u8, upto uint) !bool {
+fn (mut core Core['s]) other_context_by_line['s, 'b](buf &'b []u8, upto uint) !bool {
 	range := matcher.Match.new(core.last_line_visited, upto)
 	mut stepper := LineStep.new(core.config.line_term.as_byte(), range.start(), range.end())
 	for {
@@ -3925,7 +3925,7 @@ fn (mut core Core[^s]) other_context_by_line[^s, ^b](buf &^b []u8, upto uint) !b
 	return true
 }
 
-fn (mut core Core[^s]) match_by_line_slow[^s, ^b](buf &^b []u8) !bool {
+fn (mut core Core['s]) match_by_line_slow['s, 'b](buf &'b []u8) !bool {
 	$if debug {
 		assert !core.searcher.multi_line_with_matcher(&core.matcher_)
 	}
@@ -3973,7 +3973,7 @@ fn (mut core Core[^s]) match_by_line_slow[^s, ^b](buf &^b []u8) !bool {
 	return true
 }
 
-fn (mut core Core[^s]) match_by_line_fast[^s, ^b](buf &^b []u8) !FastMatchResult {
+fn (mut core Core['s]) match_by_line_fast['s, 'b](buf &'b []u8) !FastMatchResult {
 	$if debug {
 		assert !core.config.passthru
 	}
@@ -4018,7 +4018,7 @@ fn (mut core Core[^s]) match_by_line_fast[^s, ^b](buf &^b []u8) !FastMatchResult
 }
 
 @[inline]
-fn (mut core Core[^s]) match_by_line_fast_invert[^s, ^b](buf &^b []u8) !bool {
+fn (mut core Core['s]) match_by_line_fast_invert['s, 'b](buf &'b []u8) !bool {
 	assert core.config.invert_match
 
 	maybe_line := core.find_by_line_fast(buf)!
@@ -4056,7 +4056,7 @@ fn (mut core Core[^s]) match_by_line_fast_invert[^s, ^b](buf &^b []u8) !bool {
 }
 
 @[inline]
-fn (mut core Core[^s]) find_by_line_fast[^s, ^b](buf &^b []u8) !matcher.FallibleMatch {
+fn (mut core Core['s]) find_by_line_fast['s, 'b](buf &'b []u8) !matcher.FallibleMatch {
 	$if debug {
 		assert !core.searcher.multi_line_with_matcher(&core.matcher_)
 		assert core.is_line_by_line_fast()
@@ -4091,7 +4091,7 @@ fn (mut core Core[^s]) find_by_line_fast[^s, ^b](buf &^b []u8) !matcher.Fallible
 }
 
 @[inline]
-fn (mut core Core[^s]) sink_matched[^s, ^b](buf &^b []u8, range matcher.Match) !bool {
+fn (mut core Core['s]) sink_matched['s, 'b](buf &'b []u8, range matcher.Match) !bool {
 	if core.binary && core.detect_binary(buf, range)! {
 		return false
 	}
@@ -4114,7 +4114,7 @@ fn (mut core Core[^s]) sink_matched[^s, ^b](buf &^b []u8, range matcher.Match) !
 	return true
 }
 
-fn (mut core Core[^s]) sink_before_context[^s, ^b](buf &^b []u8, range matcher.Match) !bool {
+fn (mut core Core['s]) sink_before_context['s, 'b](buf &'b []u8, range matcher.Match) !bool {
 	if core.binary && core.detect_binary(buf, range)! {
 		return false
 	}
@@ -4132,7 +4132,7 @@ fn (mut core Core[^s]) sink_before_context[^s, ^b](buf &^b []u8, range matcher.M
 	return true
 }
 
-fn (mut core Core[^s]) sink_after_context[^s, ^b](buf &^b []u8, range matcher.Match) !bool {
+fn (mut core Core['s]) sink_after_context['s, 'b](buf &'b []u8, range matcher.Match) !bool {
 	assert core.after_context_left >= 1
 
 	if core.binary && core.detect_binary(buf, range)! {
@@ -4153,7 +4153,7 @@ fn (mut core Core[^s]) sink_after_context[^s, ^b](buf &^b []u8, range matcher.Ma
 	return true
 }
 
-fn (mut core Core[^s]) sink_other_context[^s, ^b](buf &^b []u8, range matcher.Match) !bool {
+fn (mut core Core['s]) sink_other_context['s, 'b](buf &'b []u8, range matcher.Match) !bool {
 	if core.binary && core.detect_binary(buf, range)! {
 		return false
 	}
@@ -4171,7 +4171,7 @@ fn (mut core Core[^s]) sink_other_context[^s, ^b](buf &^b []u8, range matcher.Ma
 	return true
 }
 
-fn (mut core Core[^s]) sink_break_context[^s](start_of_line uint) !bool {
+fn (mut core Core['s]) sink_break_context['s](start_of_line uint) !bool {
 	is_gap := core.last_line_visited < start_of_line
 	any_context := core.config.before_context > 0 || core.config.after_context > 0
 
@@ -4181,7 +4181,7 @@ fn (mut core Core[^s]) sink_break_context[^s](start_of_line uint) !bool {
 	return core.sink.context_break(core.searcher)!
 }
 
-fn (mut core Core[^s]) count_lines[^s, ^b](buf &^b []u8, upto uint) {
+fn (mut core Core['s]) count_lines['s, 'b](buf &'b []u8, upto uint) {
 	if line_number := core.line_number {
 		if core.last_line_counted >= upto {
 			return
@@ -4193,7 +4193,7 @@ fn (mut core Core[^s]) count_lines[^s, ^b](buf &^b []u8, upto uint) {
 	}
 }
 
-fn (core &Core[^s]) is_line_by_line_fast[^s]() bool {
+fn (core &Core['s]) is_line_by_line_fast['s]() bool {
 	$if debug {
 		assert !core.searcher.multi_line_with_matcher(&core.matcher_)
 	}
@@ -4231,7 +4231,7 @@ fn (core &Core[^s]) is_line_by_line_fast[^s]() bool {
 	return false
 }
 
-fn (core &Core[^s]) has_exceeded_match_limit[^s]() bool {
+fn (core &Core['s]) has_exceeded_match_limit['s]() bool {
 	if limit := core.config.max_matches {
 		return core.count() >= limit
 	}

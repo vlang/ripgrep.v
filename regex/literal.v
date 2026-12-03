@@ -457,7 +457,7 @@ fn TSeq.new(it [][]u8) TSeq {
 	}
 }
 
-fn (seq &^a TSeq) literals[^a]() ?&^a []Literal {
+fn (seq &'a TSeq) literals['a]() ?&'a []Literal {
 	return seq.seq.literals()
 }
 
@@ -667,7 +667,7 @@ fn Seq.new(lits []Literal) Seq {
 	}
 }
 
-fn (seq &^a Seq) literals[^a]() ?&^a []Literal {
+fn (seq &'a Seq) literals['a]() ?&'a []Literal {
 	if seq.infinite {
 		return none
 	}

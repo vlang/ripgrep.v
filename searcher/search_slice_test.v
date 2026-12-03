@@ -138,7 +138,7 @@ fn (m LiteralMatcher) captures_at(haystack &[]u8, at uint, mut caps matcher.NoCa
 	return false
 }
 
-fn (m &^a LiteralMatcher) non_matching_bytes[^a]() ?&^a matcher.ByteSet {
+fn (m &'a LiteralMatcher) non_matching_bytes['a]() ?&'a matcher.ByteSet {
 	_ = m
 	return none
 }
@@ -194,7 +194,7 @@ fn (m ShortestMatchOnlyMatcher) captures_at(haystack &[]u8, at uint, mut caps ma
 	return matcher.default_captures_at(haystack, at, mut caps)
 }
 
-fn (m &^a ShortestMatchOnlyMatcher) non_matching_bytes[^a]() ?&^a matcher.ByteSet {
+fn (m &'a ShortestMatchOnlyMatcher) non_matching_bytes['a]() ?&'a matcher.ByteSet {
 	_ = m
 	return none
 }
@@ -221,14 +221,14 @@ mut:
 	binary_reports []u64
 }
 
-fn (mut sink CollectSink) matched[^b](searcher_ &Searcher, mat &SinkMatch[^b]) !bool {
+fn (mut sink CollectSink) matched['b](searcher_ &Searcher, mat &SinkMatch['b]) !bool {
 	_ = searcher_
 	line := mat.line_number() or { u64(0) }
 	sink.matches << '${line}:${mat.absolute_byte_offset()}:${mat.bytes().bytestr()}'
 	return true
 }
 
-fn (mut sink CollectSink) context[^b](searcher_ &Searcher, ctx &SinkContext[^b]) !bool {
+fn (mut sink CollectSink) context['b](searcher_ &Searcher, ctx &SinkContext['b]) !bool {
 	_ = searcher_
 	line := ctx.line_number() or { u64(0) }
 	sink.contexts << '${*ctx.kind()}:${line}:${ctx.absolute_byte_offset()}:${ctx.bytes().bytestr()}'

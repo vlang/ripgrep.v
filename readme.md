@@ -11,8 +11,12 @@ audit found no omitted logic or translation stubs. See
 [TRANSLATION_AUDIT.md](TRANSLATION_AUDIT.md) for the source-file inventory and
 the V mappings for functions whose names necessarily changed.
 
-Build with V `218e0d67dd` or newer. This revision includes the ownership checker
-fixes from [vlang/v#32859](https://github.com/vlang/v/pull/32859).
+Build with V `d47731e804` or newer. V replaced caret lifetimes (`^a`) with the
+apostrophe syntax (`'a`) used here in
+[vlang/v#33109](https://github.com/vlang/v/pull/33109) (`b3a25fb854`), which
+builds the program; `searcher/lines_test.v` also needs the scanner fix in
+`d47731e804`. Both revisions include the ownership checker fixes from
+[vlang/v#32859](https://github.com/vlang/v/pull/32859).
 
 ```sh
 cd /path/to/ripgrep_v

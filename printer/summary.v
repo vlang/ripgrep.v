@@ -346,13 +346,13 @@ pub fn Summary.new_no_color[W](wtr W) Summary[NoColor[W]] {
 /// this summary printer does not make sense without a file path (such as
 /// `PathWithMatch` or `PathWithoutMatch`), then any searches executed
 /// using this sink will immediately quit with an error.
-pub fn (mut summary Summary[W]) sink[^s](matcher_ PrinterMatcher) SummarySink[^s, ^s, W] {
+pub fn (mut summary Summary[W]) sink['s](matcher_ PrinterMatcher) SummarySink['s, 's, W] {
 	stats := if summary.config.stats || summary.config.kind.requires_stats() {
 		?Stats(Stats.new())
 	} else {
 		?Stats(none)
 	}
-	return SummarySink[^s, ^s, W]{
+	return SummarySink['s, 's, W]{
 		matcher:      matcher_
 		summary:      &summary
 		interpolator: Interpolator.new(&summary.config.hyperlink)
@@ -367,14 +367,14 @@ pub fn (mut summary Summary[W]) sink[^s](matcher_ PrinterMatcher) SummarySink[^s
 ///
 /// When the printer is associated with a path, then it may, depending on
 /// its configuration, print the path.
-pub fn (mut summary Summary[W]) sink_with_path[^p, ^s](matcher_ PrinterMatcher, path &^p string) SummarySink[^p, ^s, W] {
+pub fn (mut summary Summary[W]) sink_with_path['p, 's](matcher_ PrinterMatcher, path &'p string) SummarySink['p, 's, W] {
 	stats := if summary.config.stats || summary.config.kind.requires_stats() {
 		?Stats(Stats.new())
 	} else {
 		?Stats(none)
 	}
 	if !summary.config.path && !summary.config.kind.requires_path() {
-		return SummarySink[^p, ^s, W]{
+		return SummarySink['p, 's, W]{
 			matcher:      matcher_
 			summary:      &summary
 			interpolator: Interpolator.new(&summary.config.hyperlink)
@@ -385,7 +385,7 @@ pub fn (mut summary Summary[W]) sink_with_path[^p, ^s](matcher_ PrinterMatcher, 
 		}
 	}
 	ppath := PrinterPath.new(path).with_separator(summary.config.separator_path)
-	return SummarySink[^p, ^s, W]{
+	return SummarySink['p, 's, W]{
 		matcher:      matcher_
 		summary:      &summary
 		interpolator: Interpolator.new(&summary.config.hyperlink)
@@ -425,25 +425,25 @@ pub fn (summary Summary[W]) into_inner() W {
 ///
 /// This type is generic over a few type parameters:
 ///
-/// * `^p` refers to the lifetime of the file path, if one is provided. When
+/// * `'p` refers to the lifetime of the file path, if one is provided. When
 /// no file path is given, then this is the sink lifetime.
-/// * `^s` refers to the lifetime of the `Summary` printer that this type
+/// * `'s` refers to the lifetime of the `Summary` printer that this type
 /// borrows.
 /// * `W` refers to the underlying writer that this printer is writing its
 /// output to.
-pub struct SummarySink[^p, ^s, W] implements Drop {
+pub struct SummarySink['p, 's, W] implements Drop {
 	matcher PrinterMatcher
 mut:
-	summary            &^s Summary[W]
+	summary            &'s Summary[W]
 	interpolator       Interpolator
-	path               ?PrinterPath[^p]
+	path               ?PrinterPath['p]
 	start_time         time.Time
 	match_count        u64
 	binary_byte_offset ?u64
 	stats              ?Stats
 }
 
-fn (mut sink SummarySink[^p, ^s, W]) drop[^p, ^s]() {
+fn (mut sink SummarySink['p, 's, W]) drop['p, 's]() {
 	sink.matcher.drop()
 	sink.interpolator.free()
 	// Assigning `none` auto-drops the `PrinterPath` (freeing its bytes once);
@@ -454,7 +454,7 @@ fn (mut sink SummarySink[^p, ^s, W]) drop[^p, ^s]() {
 /// Release resources owned by this sink once its search is complete.
 // V-specific: callers may release the owned matcher and interpolation buffer
 // deterministically instead of waiting for the generated drop path.
-pub fn (mut sink SummarySink[^p, ^s, W]) free[^p, ^s]() {
+pub fn (mut sink SummarySink['p, 's, W]) free['p, 's]() {
 	sink.drop()
 }
 
@@ -463,7 +463,7 @@ pub fn (mut sink SummarySink[^p, ^s, W]) free[^p, ^s]() {
 ///
 /// This is unaffected by the result of searches before the previous
 /// search.
-pub fn (sink &SummarySink[^p, ^s, W]) has_match[^p, ^s]() bool {
+pub fn (sink &SummarySink['p, 's, W]) has_match['p, 's]() bool {
 	return match sink.summary.config.kind {
 		.path_without_match, .quiet_without_match { sink.match_count == 0 }
 		else { sink.match_count > 0 }
@@ -480,7 +480,7 @@ pub fn (sink &SummarySink[^p, ^s, W]) has_match[^p, ^s]() bool {
 /// search. e.g., If the search prior to the previous search found binary
 /// data but the previous search found no binary data, then this will
 /// return `none`.
-pub fn (sink &SummarySink[^p, ^s, W]) binary_byte_offset[^p, ^s]() ?u64 {
+pub fn (sink &SummarySink['p, 's, W]) binary_byte_offset['p, 's]() ?u64 {
 	return sink.binary_byte_offset
 }
 
@@ -489,7 +489,7 @@ pub fn (sink &SummarySink[^p, ^s, W]) binary_byte_offset[^p, ^s]() ?u64 {
 ///
 /// This only returns stats if they were requested via the
 /// [`SummaryBuilder`] configuration.
-pub fn (sink &^a SummarySink[^p, ^s, W]) stats[^a, ^p, ^s]() ?&^a Stats {
+pub fn (sink &'a SummarySink['p, 's, W]) stats['a, 'p, 's]() ?&'a Stats {
 	if sink.stats != none {
 		return unsafe { &sink.stats? }
 	}
@@ -503,7 +503,7 @@ pub fn (sink &^a SummarySink[^p, ^s, W]) stats[^a, ^p, ^s]() ?&^a Stats {
 /// line mode, but also checks if the matter can match over multiple lines.
 /// If it can't, then we don't need multi line handling, even if the
 /// searcher has multi line mode enabled.
-fn (sink &SummarySink[^p, ^s, W]) multi_line[^p, ^s](searcher_ &searcher.Searcher) bool {
+fn (sink &SummarySink['p, 's, W]) multi_line['p, 's](searcher_ &searcher.Searcher) bool {
 	return printer_matcher_multi_line(searcher_, sink.matcher)
 }
 
@@ -511,7 +511,7 @@ fn (sink &SummarySink[^p, ^s, W]) multi_line[^p, ^s](searcher_ &searcher.Searche
 /// write that path to the underlying writer followed by a line terminator.
 /// (If a path terminator is set, then that is used instead of the line
 /// terminator.)
-fn (mut sink SummarySink[^p, ^s, W]) write_path_line[^p, ^s](searcher_ &searcher.Searcher) ! {
+fn (mut sink SummarySink['p, 's, W]) write_path_line['p, 's](searcher_ &searcher.Searcher) ! {
 	if sink.path != none {
 		sink.write_path()!
 		if term := sink.summary.config.path_terminator {
@@ -526,7 +526,7 @@ fn (mut sink SummarySink[^p, ^s, W]) write_path_line[^p, ^s](searcher_ &searcher
 /// write that path to the underlying writer followed by the field
 /// separator. (If a path terminator is set, then that is used instead of
 /// the field separator.)
-fn (mut sink SummarySink[^p, ^s, W]) write_path_field[^p, ^s]() ! {
+fn (mut sink SummarySink['p, 's, W]) write_path_field['p, 's]() ! {
 	if sink.path != none {
 		sink.write_path()!
 		if term := sink.summary.config.path_terminator {
@@ -540,7 +540,7 @@ fn (mut sink SummarySink[^p, ^s, W]) write_path_field[^p, ^s]() ! {
 /// If this printer has a file path associated with it, then this will
 /// write that path to the underlying writer in the appropriate style
 /// (color and hyperlink).
-fn (mut sink SummarySink[^p, ^s, W]) write_path[^p, ^s]() ! {
+fn (mut sink SummarySink['p, 's, W]) write_path['p, 's]() ! {
 	if path := sink.path {
 		status := sink.start_hyperlink()!
 		sink.write_spec(sink.summary.config.colors.path(), path.as_bytes())!
@@ -549,7 +549,7 @@ fn (mut sink SummarySink[^p, ^s, W]) write_path[^p, ^s]() ! {
 }
 
 /// Starts a hyperlink span when applicable.
-fn (mut sink SummarySink[^p, ^s, W]) start_hyperlink[^p, ^s]() !InterpolatorStatus {
+fn (mut sink SummarySink['p, 's, W]) start_hyperlink['p, 's]() !InterpolatorStatus {
 	if sink.summary.config.hyperlink.format().is_empty() {
 		return InterpolatorStatus.inactive()
 	}
@@ -561,24 +561,24 @@ fn (mut sink SummarySink[^p, ^s, W]) start_hyperlink[^p, ^s]() !InterpolatorStat
 	return InterpolatorStatus.inactive()
 }
 
-fn (mut sink SummarySink[^p, ^s, W]) end_hyperlink[^p, ^s](status InterpolatorStatus) ! {
+fn (mut sink SummarySink['p, 's, W]) end_hyperlink['p, 's](status InterpolatorStatus) ! {
 	sink.interpolator.finish(status, mut sink.summary.wtr)!
 }
 
 /// Write the line terminator configured on the given searcher.
-fn (mut sink SummarySink[^p, ^s, W]) write_line_term[^p, ^s](searcher_ &searcher.Searcher) ! {
+fn (mut sink SummarySink['p, 's, W]) write_line_term['p, 's](searcher_ &searcher.Searcher) ! {
 	sink.write_all(searcher_.line_terminator().as_bytes())!
 }
 
 /// Write the given bytes using the give style.
-fn (mut sink SummarySink[^p, ^s, W]) write_spec[^p, ^s](spec &ColorSpec, buf []u8) ! {
+fn (mut sink SummarySink['p, 's, W]) write_spec['p, 's](spec &ColorSpec, buf []u8) ! {
 	sink.summary.wtr.set_color(spec)!
 	sink.write_all(buf)!
 	sink.summary.wtr.reset()!
 }
 
 /// Write all of the given bytes.
-fn (mut sink SummarySink[^p, ^s, W]) write_all[^p, ^s](buf []u8) ! {
+fn (mut sink SummarySink['p, 's, W]) write_all['p, 's](buf []u8) ! {
 	mut written := uint(0)
 	for written < buf.len {
 		n := sink.summary.wtr.write(buf[written..])!
@@ -589,7 +589,7 @@ fn (mut sink SummarySink[^p, ^s, W]) write_all[^p, ^s](buf []u8) ! {
 	}
 }
 
-pub fn (mut sink SummarySink[^p, ^s, W]) matched[^b, ^p, ^s](searcher_ &searcher.Searcher, mat &searcher.SinkMatch[^b]) !bool {
+pub fn (mut sink SummarySink['p, 's, W]) matched['b, 'p, 's](searcher_ &searcher.Searcher, mat &searcher.SinkMatch['b]) !bool {
 	is_multi_line := sink.multi_line(searcher_)
 	sink_match_count := if sink.stats == none && !is_multi_line {
 		u64(1)
@@ -634,20 +634,20 @@ pub fn (mut sink SummarySink[^p, ^s, W]) matched[^b, ^p, ^s](searcher_ &searcher
 }
 
 // V-specific: these no-op callbacks complete the translated `Sink` interface.
-pub fn (mut sink SummarySink[^p, ^s, W]) context[^b, ^p, ^s](searcher_ &searcher.Searcher, ctx &searcher.SinkContext[^b]) !bool {
+pub fn (mut sink SummarySink['p, 's, W]) context['b, 'p, 's](searcher_ &searcher.Searcher, ctx &searcher.SinkContext['b]) !bool {
 	_ = sink
 	_ = searcher_
 	_ = ctx
 	return true
 }
 
-pub fn (mut sink SummarySink[^p, ^s, W]) context_break[^p, ^s](searcher_ &searcher.Searcher) !bool {
+pub fn (mut sink SummarySink['p, 's, W]) context_break['p, 's](searcher_ &searcher.Searcher) !bool {
 	_ = sink
 	_ = searcher_
 	return true
 }
 
-pub fn (mut sink SummarySink[^p, ^s, W]) binary_data[^p, ^s](searcher_ &searcher.Searcher, binary_byte_offset u64) !bool {
+pub fn (mut sink SummarySink['p, 's, W]) binary_data['p, 's](searcher_ &searcher.Searcher, binary_byte_offset u64) !bool {
 	if searcher_.binary_detection().quit_byte() != none {
 		if sink.path != none {
 			path := unsafe { &sink.path? }
@@ -657,7 +657,7 @@ pub fn (mut sink SummarySink[^p, ^s, W]) binary_data[^p, ^s](searcher_ &searcher
 	return true
 }
 
-pub fn (mut sink SummarySink[^p, ^s, W]) begin[^p, ^s](_searcher &searcher.Searcher) !bool {
+pub fn (mut sink SummarySink['p, 's, W]) begin['p, 's](_searcher &searcher.Searcher) !bool {
 	if sink.path == none && sink.summary.config.kind.requires_path() {
 		return error('output kind ${sink.summary.config.kind} requires a file path')
 	}
@@ -668,7 +668,7 @@ pub fn (mut sink SummarySink[^p, ^s, W]) begin[^p, ^s](_searcher &searcher.Searc
 	return true
 }
 
-pub fn (mut sink SummarySink[^p, ^s, W]) finish[^p, ^s](searcher_ &searcher.Searcher, finish &searcher.SinkFinish) ! {
+pub fn (mut sink SummarySink['p, 's, W]) finish['p, 's](searcher_ &searcher.Searcher, finish &searcher.SinkFinish) ! {
 	sink.binary_byte_offset = finish.binary_byte_offset()
 	if sink.stats != none {
 		mut stats := unsafe { &sink.stats? }

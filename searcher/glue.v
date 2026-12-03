@@ -2,25 +2,25 @@ module searcher
 
 import matcher
 
-struct ReadByLine[^s, ^r, ^b] {
-	config &^s Config
+struct ReadByLine['s, 'r, 'b] {
+	config &'s Config
 mut:
-	core Core[^s]
-	rdr  LineBufferReader[^r, ^b]
+	core Core['s]
+	rdr  LineBufferReader['r, 'b]
 }
 
-fn ReadByLine.new[^s, ^r, ^b](searcher_ &^s Searcher, matcher_ SearchMatcher, read_from LineBufferReader[^r, ^b], write_to Sink) ReadByLine[^s, ^r, ^b] {
+fn ReadByLine.new['s, 'r, 'b](searcher_ &'s Searcher, matcher_ SearchMatcher, read_from LineBufferReader['r, 'b], write_to Sink) ReadByLine['s, 'r, 'b] {
 	$if debug {
 		assert !searcher_.multi_line_with_matcher(&matcher_)
 	}
-	return ReadByLine[^s, ^r, ^b]{
+	return ReadByLine['s, 'r, 'b]{
 		config: &searcher_.config
 		core:   Core.new(searcher_, matcher_, write_to, false)
 		rdr:    read_from
 	}
 }
 
-fn (mut search ReadByLine[^s, ^r, ^b]) run[^s, ^r, ^b]() ! {
+fn (mut search ReadByLine['s, 'r, 'b]) run['s, 'r, 'b]() ! {
 	if search.core.begin()! {
 		for search.fill()! {
 			if !search.core.match_by_line(search.rdr.buffer())! {
@@ -32,12 +32,12 @@ fn (mut search ReadByLine[^s, ^r, ^b]) run[^s, ^r, ^b]() ! {
 	search.core.finish(search.rdr.absolute_byte_offset(), search.rdr.binary_byte_offset())!
 }
 
-fn (mut search ReadByLine[^s, ^r, ^b]) consume_remaining[^s, ^r, ^b]() {
+fn (mut search ReadByLine['s, 'r, 'b]) consume_remaining['s, 'r, 'b]() {
 	consumed := search.core.pos()
 	search.rdr.consume(consumed)
 }
 
-fn (mut search ReadByLine[^s, ^r, ^b]) fill[^s, ^r, ^b]() !bool {
+fn (mut search ReadByLine['s, 'r, 'b]) fill['s, 'r, 'b]() !bool {
 	assert search.rdr.buffer()[search.core.pos()..].len == 0
 
 	already_binary := search.rdr.binary_byte_offset() != none
@@ -66,27 +66,27 @@ fn (mut search ReadByLine[^s, ^r, ^b]) fill[^s, ^r, ^b]() !bool {
 	return true
 }
 
-fn (search ReadByLine[^s, ^r, ^b]) should_binary_quit[^s, ^r, ^b]() bool {
+fn (search ReadByLine['s, 'r, 'b]) should_binary_quit['s, 'r, 'b]() bool {
 	return search.rdr.binary_byte_offset() != none && search.config.binary.quit_byte() != none
 }
 
-struct SliceByLine[^s] {
-	slice &^s []u8
+struct SliceByLine['s] {
+	slice &'s []u8
 mut:
-	core Core[^s]
+	core Core['s]
 }
 
-fn SliceByLine.new[^s](searcher_ &^s Searcher, matcher_ SearchMatcher, slice &^s []u8, write_to Sink) SliceByLine[^s] {
+fn SliceByLine.new['s](searcher_ &'s Searcher, matcher_ SearchMatcher, slice &'s []u8, write_to Sink) SliceByLine['s] {
 	$if debug {
 		assert !searcher_.multi_line_with_matcher(&matcher_)
 	}
-	return SliceByLine[^s]{
+	return SliceByLine['s]{
 		core:  Core.new(searcher_, matcher_, write_to, true)
 		slice: slice
 	}
 }
 
-fn (mut search SliceByLine[^s]) run[^s]() ! {
+fn (mut search SliceByLine['s]) run['s]() ! {
 	if search.core.begin()! {
 		binary_upto := if search.slice.len < int(default_buffer_capacity) {
 			search.slice.len
@@ -103,7 +103,7 @@ fn (mut search SliceByLine[^s]) run[^s]() ! {
 	search.core.finish(byte_count, binary_byte_offset)!
 }
 
-fn (mut search SliceByLine[^s]) byte_count[^s]() u64 {
+fn (mut search SliceByLine['s]) byte_count['s]() u64 {
 	if offset := search.core.binary_byte_offset() {
 		if offset < u64(search.core.pos()) {
 			return offset
@@ -112,26 +112,26 @@ fn (mut search SliceByLine[^s]) byte_count[^s]() u64 {
 	return u64(search.core.pos())
 }
 
-struct MultiLine[^s] {
-	config &^s Config
-	slice  &^s []u8
+struct MultiLine['s] {
+	config &'s Config
+	slice  &'s []u8
 mut:
-	core       Core[^s]
+	core       Core['s]
 	last_match ?matcher.Match
 }
 
-fn MultiLine.new[^s](searcher_ &^s Searcher, matcher_ SearchMatcher, slice &^s []u8, write_to Sink) MultiLine[^s] {
+fn MultiLine.new['s](searcher_ &'s Searcher, matcher_ SearchMatcher, slice &'s []u8, write_to Sink) MultiLine['s] {
 	$if debug {
 		assert searcher_.multi_line_with_matcher(&matcher_)
 	}
-	return MultiLine[^s]{
+	return MultiLine['s]{
 		config: &searcher_.config
 		core:   Core.new(searcher_, matcher_, write_to, true)
 		slice:  slice
 	}
 }
 
-fn (mut search MultiLine[^s]) run[^s]() ! {
+fn (mut search MultiLine['s]) run['s]() ! {
 	if search.core.begin()! {
 		binary_upto := if search.slice.len < int(default_buffer_capacity) {
 			search.slice.len
@@ -167,7 +167,7 @@ fn (mut search MultiLine[^s]) run[^s]() ! {
 	search.core.finish(byte_count, binary_byte_offset)!
 }
 
-fn (mut search MultiLine[^s]) sink[^s]() !bool {
+fn (mut search MultiLine['s]) sink['s]() !bool {
 	if search.config.invert_match {
 		return search.sink_matched_inverted()!
 	}
@@ -211,7 +211,7 @@ fn (mut search MultiLine[^s]) sink[^s]() !bool {
 	return true
 }
 
-fn (mut search MultiLine[^s]) sink_matched_inverted[^s]() !bool {
+fn (mut search MultiLine['s]) sink_matched_inverted['s]() !bool {
 	assert search.config.invert_match
 
 	maybe_mat := search.find()!
@@ -241,7 +241,7 @@ fn (mut search MultiLine[^s]) sink_matched_inverted[^s]() !bool {
 	return true
 }
 
-fn (mut search MultiLine[^s]) sink_matched[^s](range matcher.Match) !bool {
+fn (mut search MultiLine['s]) sink_matched['s](range matcher.Match) !bool {
 	if range.is_empty() {
 		// The only way we can produce an empty line for a match is if we
 		// match the position immediately following the last byte that we
@@ -253,7 +253,7 @@ fn (mut search MultiLine[^s]) sink_matched[^s](range matcher.Match) !bool {
 	return search.core.matched(search.slice, range)!
 }
 
-fn (mut search MultiLine[^s]) sink_context[^s](range matcher.Match) !bool {
+fn (mut search MultiLine['s]) sink_context['s](range matcher.Match) !bool {
 	if search.config.passthru {
 		if !search.core.other_context_by_line(search.slice, range.start())! {
 			return false
@@ -269,7 +269,7 @@ fn (mut search MultiLine[^s]) sink_context[^s](range matcher.Match) !bool {
 	return true
 }
 
-fn (mut search MultiLine[^s]) find[^s]() !matcher.FallibleMatch {
+fn (mut search MultiLine['s]) find['s]() !matcher.FallibleMatch {
 	maybe_match := search.core.find(search.slice[search.core.pos()..])!
 	if mat := maybe_match.get() {
 		return matcher.FallibleMatch.some(mat.offset(search.core.pos()))
@@ -281,7 +281,7 @@ fn (mut search MultiLine[^s]) find[^s]() !matcher.FallibleMatch {
 ///
 /// If the previous match is zero width, then this advances the search
 /// position one byte past the end of the match.
-fn (mut search MultiLine[^s]) advance[^s](range matcher.Match) {
+fn (mut search MultiLine['s]) advance['s](range matcher.Match) {
 	search.core.set_pos(range.end())
 	if range.is_empty() && search.core.pos() < search.slice.len {
 		newpos := search.core.pos() + 1
@@ -289,7 +289,7 @@ fn (mut search MultiLine[^s]) advance[^s](range matcher.Match) {
 	}
 }
 
-fn (mut search MultiLine[^s]) byte_count[^s]() u64 {
+fn (mut search MultiLine['s]) byte_count['s]() u64 {
 	if offset := search.core.binary_byte_offset() {
 		if offset < u64(search.core.pos()) {
 			return offset

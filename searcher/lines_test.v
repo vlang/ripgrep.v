@@ -4,7 +4,7 @@ import matcher
 
 const sherlock_lines_test = 'For the Doctor Watsons of this world, as opposed to the Sherlock\nHolmeses, success in the province of detective work must always\nbe, to a very large extent, the result of luck. Sherlock Holmes\ncan extract a clew from a wisp of straw or a flake of cigar ash;\nbut Doctor Watson has to have it taken out for him and dusted,\nand exhibited clearly, with a label attached.'
 
-fn line_ranges[^a](text &^a string) []matcher.Match {
+fn line_ranges['a](text &'a string) []matcher.Match {
 	mut results := []matcher.Match{}
 	mut it := LineStep.new(`\n`, 0, uint(text.len))
 	bytes := text.bytes()
@@ -15,8 +15,8 @@ fn line_ranges[^a](text &^a string) []matcher.Match {
 	return results
 }
 
-fn line_texts[^a](text &^a string) []&^a string {
-	mut results := []&^a string{}
+fn line_texts['a](text &'a string) []&'a string {
+	mut results := []&'a string{}
 	mut it := LineStep.new(`\n`, 0, uint(text.len))
 	bytes := text.bytes()
 	for {
@@ -26,16 +26,16 @@ fn line_texts[^a](text &^a string) []&^a string {
 	return results
 }
 
-fn loc[^a](text &^a string, start uint, end uint) matcher.Match {
+fn loc['a](text &'a string, start uint, end uint) matcher.Match {
 	return locate(text.bytes(), `\n`, matcher.Match.new(start, end))
 }
 
-fn prev[^a](text &^a string, pos uint, count uint) uint {
+fn prev['a](text &'a string, pos uint, count uint) uint {
 	return preceding_by_pos(text.bytes(), pos, `\n`, count)
 }
 
 // Compare the borrowed strings returned by the translated Rust test helper.
-fn assert_line_texts[^a](text &^a string, expected []string) {
+fn assert_line_texts['a](text &'a string, expected []string) {
 	lines := line_texts(text)
 	assert lines.len == expected.len
 	for i, line in lines {

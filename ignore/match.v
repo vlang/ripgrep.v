@@ -72,7 +72,7 @@ pub fn (m Match[T]) invert() Match[T] {
 }
 
 /// Return the value inside this match if it exists.
-pub fn (m &^a Match[T]) inner[^a]() ?&^a T {
+pub fn (m &'a Match[T]) inner['a]() ?&'a T {
 	if !m.has_value {
 		return none
 	}

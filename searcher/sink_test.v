@@ -8,7 +8,7 @@ mut:
 	matched_count int
 }
 
-fn (mut sink MinimalSink) matched[^b](searcher_ &Searcher, mat &SinkMatch[^b]) !bool {
+fn (mut sink MinimalSink) matched['b](searcher_ &Searcher, mat &SinkMatch['b]) !bool {
 	_ = searcher_
 	_ = mat
 	sink.matched_count++

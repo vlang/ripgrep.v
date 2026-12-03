@@ -218,7 +218,7 @@ pub fn (mut builder DecompressionReaderBuilder) matcher(matcher DecompressionMat
 }
 
 /// Get the underlying matcher currently used by this builder.
-pub fn (builder &^a DecompressionReaderBuilder) get_matcher[^a]() &^a DecompressionMatcher {
+pub fn (builder &'a DecompressionReaderBuilder) get_matcher['a]() &'a DecompressionMatcher {
 	return &builder.matcher
 }
 

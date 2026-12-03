@@ -106,7 +106,7 @@ fn (pm &PrinterMatcher) capture_groups_at(haystack &[]u8, at uint) !(matcher.Fal
 	}
 }
 
-fn (pm &^a PrinterMatcher) non_matching_bytes[^a]() ?&^a matcher.ByteSet {
+fn (pm &'a PrinterMatcher) non_matching_bytes['a]() ?&'a matcher.ByteSet {
 	return match pm.kind {
 		.rust_regex { pm.regex.non_matching_bytes() }
 		.pcre2 { none }
@@ -153,8 +153,8 @@ fn printer_matcher_multi_line(searcher_ &searcher.Searcher, matcher_ &PrinterMat
 ///
 /// V-specific: V strings replace Rust's `Path` and `Cow` representation, so
 /// path bytes are materialized eagerly.
-pub struct PrinterPath[^a] implements IClone {
-	path &^a string
+pub struct PrinterPath['a] implements IClone {
+	path &'a string
 mut:
 	bytes                 []u8
 	rendered_path         string
@@ -164,7 +164,7 @@ mut:
 	has_hyperlink         bool
 }
 
-fn (mut pp PrinterPath[^a]) free[^a]() {
+fn (mut pp PrinterPath['a]) free['a]() {
 	// Assigning defaults auto-drops (frees) each owned field exactly once under
 	// v3 ownership; a manual `.free()` first would double-free.
 	pp.bytes = []u8{}
@@ -176,8 +176,8 @@ fn (mut pp PrinterPath[^a]) free[^a]() {
 }
 
 /// Create a new path suitable for printing.
-pub fn PrinterPath.new[^a](path &^a string) PrinterPath[^a] {
-	return PrinterPath[^a]{
+pub fn PrinterPath.new['a](path &'a string) PrinterPath['a] {
+	return PrinterPath['a]{
 		path:  path
 		bytes: path.bytes()
 	}
@@ -187,7 +187,7 @@ pub fn PrinterPath.new[^a](path &^a string) PrinterPath[^a] {
 ///
 /// When set, `PrinterPath::as_bytes` will return the path provided but
 /// with its separator replaced with the one given.
-pub fn (pp PrinterPath[^a]) with_separator[^a](sep ?u8) PrinterPath[^a] {
+pub fn (pp PrinterPath['a]) with_separator['a](sep ?u8) PrinterPath['a] {
 	sep_value := sep or { return pp }
 	mut result := pp.clone()
 	for i, byte in result.bytes {
@@ -209,7 +209,7 @@ pub fn (pp PrinterPath[^a]) with_separator[^a](sep ?u8) PrinterPath[^a] {
 }
 
 /// Return the raw bytes for this path.
-pub fn (pp &PrinterPath[^a]) as_bytes[^a]() []u8 {
+pub fn (pp &PrinterPath['a]) as_bytes['a]() []u8 {
 	// V-specific: these getters return a Rust borrow (`&[u8]`, `&[Match]`) as an
 	// explicit view of the field rather than an ownership copy.
 	return unsafe { pp.bytes }
@@ -224,7 +224,7 @@ pub fn (pp &PrinterPath[^a]) as_bytes[^a]() []u8 {
 ///
 /// V-specific: the initialized bit plus optional cached value implement
 /// Rust's `OnceCell<Option<HyperlinkPath>>` behavior.
-pub fn (mut pp PrinterPath[^a]) as_hyperlink[^a]() ?&HyperlinkPath {
+pub fn (mut pp PrinterPath['a]) as_hyperlink['a]() ?&HyperlinkPath {
 	if !pp.hyperlink_initialized {
 		if hyperlink := HyperlinkPath.from_path(pp.as_path()) {
 			pp.hyperlink = hyperlink
@@ -239,7 +239,7 @@ pub fn (mut pp PrinterPath[^a]) as_hyperlink[^a]() ?&HyperlinkPath {
 }
 
 /// Return this path as an actual path string.
-pub fn (pp &PrinterPath[^a]) as_path[^a]() &string {
+pub fn (pp &PrinterPath['a]) as_path['a]() &string {
 	$if unix {
 		if pp.has_rendered_path {
 			return &pp.rendered_path
@@ -485,11 +485,11 @@ pub fn (mut replacer Replacer) replace_all(searcher_ &searcher.Searcher, matcher
 /// all replacement occurrences within the returned replacement buffer.
 ///
 /// If no replacement has occurred then `None` is returned.
-pub fn (replacer &^a Replacer) replacement[^a]() ?Replacement[^a] {
+pub fn (replacer &'a Replacer) replacement['a]() ?Replacement['a] {
 	if !replacer.active || replacer.matches.len == 0 {
 		return none
 	}
-	return Replacement[^a]{
+	return Replacement['a]{
 		bytes:   replacer.dst[0..replacer.dst.len]
 		matches: replacer.matches[0..replacer.matches.len]
 	}
@@ -507,7 +507,7 @@ pub fn (mut replacer Replacer) clear() {
 
 // V-specific: this lifetime-only wrapper represents Rust's
 // `Option<(&[u8], &[Match])`; its slices are borrowed views into `Replacer`.
-pub struct Replacement[^a] {
+pub struct Replacement['a] {
 	bytes   []u8
 	matches []matcher.Match
 }
@@ -524,26 +524,26 @@ pub struct Replacement[^a] {
 /// Namely, after a replacement, a `Sunk` value can be constructed using the
 /// results of the replacement instead of the bytes reported directly by the
 /// searcher.
-pub struct Sunk[^a] {
+pub struct Sunk['a] {
 	// V-specific: V slice descriptors carry the borrowed views represented by
 	// the explicit lifetime parameter.
 	bytes_                []u8
 	absolute_byte_offset_ u64
 	line_number_          ?u64
-	context_kind_         ?&^a searcher.SinkContextKind
+	context_kind_         ?&'a searcher.SinkContextKind
 	matches_              []matcher.Match
 	original_matches_     []matcher.Match
 }
 
 @[inline]
-pub fn Sunk.empty[^a]() Sunk[^a] {
-	return Sunk[^a]{}
+pub fn Sunk.empty['a]() Sunk['a] {
+	return Sunk['a]{}
 }
 
 @[inline]
-pub fn Sunk.from_sink_match[^a, ^b](sunk &^a searcher.SinkMatch[^b], original_matches &^a []matcher.Match, replacement ?Replacement[^a]) Sunk[^a] {
+pub fn Sunk.from_sink_match['a, 'b](sunk &'a searcher.SinkMatch['b], original_matches &'a []matcher.Match, replacement ?Replacement['a]) Sunk['a] {
 	if repl := replacement {
-		return Sunk[^a]{
+		return Sunk['a]{
 			bytes_:                repl.bytes[0..repl.bytes.len]
 			absolute_byte_offset_: sunk.absolute_byte_offset()
 			line_number_:          sunk.line_number()
@@ -554,7 +554,7 @@ pub fn Sunk.from_sink_match[^a, ^b](sunk &^a searcher.SinkMatch[^b], original_ma
 		}
 	}
 	bytes := sunk.bytes()
-	return Sunk[^a]{
+	return Sunk['a]{
 		bytes_:                bytes[0..bytes.len]
 		absolute_byte_offset_: sunk.absolute_byte_offset()
 		line_number_:          sunk.line_number()
@@ -564,9 +564,9 @@ pub fn Sunk.from_sink_match[^a, ^b](sunk &^a searcher.SinkMatch[^b], original_ma
 }
 
 @[inline]
-pub fn Sunk.from_sink_context[^a, ^b](sunk &^a searcher.SinkContext[^b], original_matches &^a []matcher.Match, replacement ?Replacement[^a]) Sunk[^a] {
+pub fn Sunk.from_sink_context['a, 'b](sunk &'a searcher.SinkContext['b], original_matches &'a []matcher.Match, replacement ?Replacement['a]) Sunk['a] {
 	if repl := replacement {
-		return Sunk[^a]{
+		return Sunk['a]{
 			bytes_:                repl.bytes[0..repl.bytes.len]
 			absolute_byte_offset_: sunk.absolute_byte_offset()
 			line_number_:          sunk.line_number()
@@ -578,7 +578,7 @@ pub fn Sunk.from_sink_context[^a, ^b](sunk &^a searcher.SinkContext[^b], origina
 		}
 	}
 	bytes := sunk.bytes()
-	return Sunk[^a]{
+	return Sunk['a]{
 		bytes_:                bytes[0..bytes.len]
 		absolute_byte_offset_: sunk.absolute_byte_offset()
 		line_number_:          sunk.line_number()
@@ -589,50 +589,50 @@ pub fn Sunk.from_sink_context[^a, ^b](sunk &^a searcher.SinkContext[^b], origina
 }
 
 @[inline]
-pub fn (sunk &^a Sunk[^a]) context_kind[^a]() ?&^a searcher.SinkContextKind {
+pub fn (sunk &'a Sunk['a]) context_kind['a]() ?&'a searcher.SinkContextKind {
 	return sunk.context_kind_
 }
 
 @[inline]
-pub fn (sunk &Sunk[^a]) bytes[^a]() []u8 {
+pub fn (sunk &Sunk['a]) bytes['a]() []u8 {
 	return unsafe { sunk.bytes_ }
 }
 
 @[inline]
-pub fn (sunk &Sunk[^a]) matches[^a]() []matcher.Match {
+pub fn (sunk &Sunk['a]) matches['a]() []matcher.Match {
 	return unsafe { sunk.matches_ }
 }
 
 @[inline]
-pub fn (sunk &Sunk[^a]) original_matches[^a]() []matcher.Match {
+pub fn (sunk &Sunk['a]) original_matches['a]() []matcher.Match {
 	return unsafe { sunk.original_matches_ }
 }
 
 @[inline]
-pub fn (sunk &Sunk[^a]) lines[^a](line_term u8) searcher.LineIter[^a] {
+pub fn (sunk &Sunk['a]) lines['a](line_term u8) searcher.LineIter['a] {
 	return searcher.LineIter.new(line_term, sunk.bytes())
 }
 
 @[inline]
-pub fn (sunk &Sunk[^a]) absolute_byte_offset[^a]() u64 {
+pub fn (sunk &Sunk['a]) absolute_byte_offset['a]() u64 {
 	return sunk.absolute_byte_offset_
 }
 
 @[inline]
-pub fn (sunk &Sunk[^a]) line_number[^a]() ?u64 {
+pub fn (sunk &Sunk['a]) line_number['a]() ?u64 {
 	return sunk.line_number_
 }
 
 // V-specific: a lifetime-only carrier expresses that the removed terminator
 // is a borrowed view into the input buffer.
-struct BorrowedLineTerminator[^b] {
+struct BorrowedLineTerminator['b] {
 	bytes []u8
 }
 
 /// Given a buf and some bounds, if there is a line terminator at the end of
 /// the given bounds in buf, then the bounds are trimmed to remove the line
 /// terminator, returning the slice of the removed line terminator (if any).
-fn trim_line_terminator[^b](searcher_ &searcher.Searcher, buf &^b []u8, mut line matcher.Match) BorrowedLineTerminator[^b] {
+fn trim_line_terminator['b](searcher_ &searcher.Searcher, buf &'b []u8, mut line matcher.Match) BorrowedLineTerminator['b] {
 	lineterm := searcher_.line_terminator()
 	bytes := *buf
 	if lineterm.is_suffix(bytes[line.start()..line.end()]) {
@@ -642,11 +642,11 @@ fn trim_line_terminator[^b](searcher_ &searcher.Searcher, buf &^b []u8, mut line
 		}
 		orig_end := line.end()
 		line = line.with_end(end)
-		return BorrowedLineTerminator[^b]{
+		return BorrowedLineTerminator['b]{
 			bytes: bytes[end..orig_end]
 		}
 	}
-	return BorrowedLineTerminator[^b]{}
+	return BorrowedLineTerminator['b]{}
 }
 
 /// Like `Matcher::replace_with_captures_at`, but accepts an end bound.

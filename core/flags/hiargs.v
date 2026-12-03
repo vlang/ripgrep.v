@@ -905,7 +905,7 @@ pub fn (args &HiArgs) threads() uint {
 ///
 /// The matcher includes both the default rules and any rules added by the
 /// user for this specific invocation.
-pub fn (args &^a HiArgs) types[^a]() &^a ignore.Types {
+pub fn (args &'a HiArgs) types['a]() &'a ignore.Types {
 	return &args.types
 }
 

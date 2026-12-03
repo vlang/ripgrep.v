@@ -29,7 +29,7 @@ fn (mut rdr ByteSliceReader) read(mut buf []u8) !int {
 /// guaranteed to return an empty slice until the buffer is refilled.
 ///
 /// This is a convenience function for `consume(buffer.len())`.
-fn (mut rdr LineBufferReader[^r, ^b]) consume_all[^r, ^b]() {
+fn (mut rdr LineBufferReader['r, 'b]) consume_all['r, 'b]() {
 	rdr.line_buffer.consume_all()
 }
 

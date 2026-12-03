@@ -24,7 +24,7 @@ pub fn Error.regex_message(message string) Error {
 }
 
 /// Return the kind of this error.
-pub fn (err &^a Error) kind[^a]() &^a ErrorKind {
+pub fn (err &'a Error) kind['a]() &'a ErrorKind {
 	return &err.kind
 }
 

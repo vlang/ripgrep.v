@@ -228,28 +228,28 @@ pub fn ColorSpecs.default_with_color() ColorSpecs {
 }
 
 /// Return the color specification for coloring file paths.
-pub fn (specs &^a ColorSpecs) path[^a]() &^a ColorSpec {
+pub fn (specs &'a ColorSpecs) path['a]() &'a ColorSpec {
 	return &specs.path_spec
 }
 
 /// Return the color specification for coloring line numbers.
-pub fn (specs &^a ColorSpecs) line[^a]() &^a ColorSpec {
+pub fn (specs &'a ColorSpecs) line['a]() &'a ColorSpec {
 	return &specs.line_spec
 }
 
 /// Return the color specification for coloring column numbers.
-pub fn (specs &^a ColorSpecs) column[^a]() &^a ColorSpec {
+pub fn (specs &'a ColorSpecs) column['a]() &'a ColorSpec {
 	return &specs.column_spec
 }
 
 /// Return the color specification for coloring matched text.
-pub fn (specs &^a ColorSpecs) matched[^a]() &^a ColorSpec {
+pub fn (specs &'a ColorSpecs) matched['a]() &'a ColorSpec {
 	return &specs.matched_spec
 }
 
 /// Return the color specification for coloring entire line if there is a
 /// matched text.
-pub fn (specs &^a ColorSpecs) highlight[^a]() &^a ColorSpec {
+pub fn (specs &'a ColorSpecs) highlight['a]() &'a ColorSpec {
 	return &specs.highlight_spec
 }
 

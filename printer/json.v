@@ -488,8 +488,8 @@ pub fn JSON.new[W](wtr W) JSON[W] {
 ///
 /// This does not associate the printer with a file path, which means this
 /// implementation will never print a file path along with the matches.
-pub fn (mut json JSON[W]) sink[^s](matcher_ PrinterMatcher) JSONSink[^s, ^s, W] {
-	return JSONSink[^s, ^s, W]{
+pub fn (mut json JSON[W]) sink['s](matcher_ PrinterMatcher) JSONSink['s, 's, W] {
+	return JSONSink['s, 's, W]{
 		matcher:    matcher_
 		replacer:   Replacer{}
 		json:       &json
@@ -503,8 +503,8 @@ pub fn (mut json JSON[W]) sink[^s](matcher_ PrinterMatcher) JSONSink[^s, ^s, W] 
 ///
 /// When the printer is associated with a path, then it may, depending on
 /// its configuration, print the path along with the matches found.
-pub fn (mut json JSON[W]) sink_with_path[^p, ^s](matcher_ PrinterMatcher, path &^p string) JSONSink[^p, ^s, W] {
-	return JSONSink[^p, ^s, W]{
+pub fn (mut json JSON[W]) sink_with_path['p, 's](matcher_ PrinterMatcher, path &'p string) JSONSink['p, 's, W] {
+	return JSONSink['p, 's, W]{
 		matcher:    matcher_
 		replacer:   Replacer{}
 		json:       &json
@@ -562,17 +562,17 @@ fn (mut json JSON[W]) write(buf []u8) ! {
 ///
 /// This type is generic over a few type parameters:
 ///
-/// * `^p` refers to the lifetime of the file path, if one is provided. When
+/// * `'p` refers to the lifetime of the file path, if one is provided. When
 /// no file path is given, then this is the sink lifetime.
-/// * `^s` refers to the lifetime of the `JSON` printer that this type borrows.
+/// * `'s` refers to the lifetime of the `JSON` printer that this type borrows.
 /// * `W` refers to the underlying writer that this printer is writing its
 /// output to.
-pub struct JSONSink[^p, ^s, W] implements Drop {
+pub struct JSONSink['p, 's, W] implements Drop {
 	matcher PrinterMatcher
 mut:
 	replacer           Replacer
-	json               &^s JSON[W]
-	path               ?&^p string
+	json               &'s JSON[W]
+	path               ?&'p string
 	start_time         time.Time
 	match_count_       u64
 	binary_byte_offset ?u64
@@ -580,7 +580,7 @@ mut:
 	stats_             Stats
 }
 
-fn (mut sink JSONSink[^p, ^s, W]) drop[^p, ^s]() {
+fn (mut sink JSONSink['p, 's, W]) drop['p, 's]() {
 	sink.matcher.drop()
 	sink.replacer.free()
 }
@@ -588,20 +588,20 @@ fn (mut sink JSONSink[^p, ^s, W]) drop[^p, ^s]() {
 /// Release resources owned by this sink once its search is complete.
 // V-specific: callers may release the owned matcher and replacer buffers
 // deterministically instead of waiting for the generated drop path.
-pub fn (mut sink JSONSink[^p, ^s, W]) free[^p, ^s]() {
+pub fn (mut sink JSONSink['p, 's, W]) free['p, 's]() {
 	sink.drop()
 }
 
 /// Returns true if and only if this printer received a match in the
 /// previous search.
-pub fn (sink &JSONSink[^p, ^s, W]) has_match[^p, ^s]() bool {
+pub fn (sink &JSONSink['p, 's, W]) has_match['p, 's]() bool {
 	return sink.match_count_ > 0
 }
 
 /// Return the total number of matches reported to this sink.
 ///
 /// This corresponds to the number of times `Sink::matched` is called.
-pub fn (sink &JSONSink[^p, ^s, W]) match_count[^p, ^s]() u64 {
+pub fn (sink &JSONSink['p, 's, W]) match_count['p, 's]() u64 {
 	return sink.match_count_
 }
 
@@ -615,19 +615,19 @@ pub fn (sink &JSONSink[^p, ^s, W]) match_count[^p, ^s]() u64 {
 /// search. e.g., If the search prior to the previous search found binary
 /// data but the previous search found no binary data, then this will
 /// return `none`.
-pub fn (sink &JSONSink[^p, ^s, W]) binary_byte_offset[^p, ^s]() ?u64 {
+pub fn (sink &JSONSink['p, 's, W]) binary_byte_offset['p, 's]() ?u64 {
 	return sink.binary_byte_offset
 }
 
 /// Return a reference to the stats produced by the printer for all
 /// searches executed on this sink.
-pub fn (sink &^a JSONSink[^p, ^s, W]) stats[^a, ^p, ^s]() &^a Stats {
+pub fn (sink &'a JSONSink['p, 's, W]) stats['a, 'p, 's]() &'a Stats {
 	return &sink.stats_
 }
 
 /// Execute the matcher over the given bytes and record the match
 /// locations if the current configuration demands match granularity.
-fn (mut sink JSONSink[^p, ^s, W]) record_matches[^p, ^s](searcher_ &searcher.Searcher, bytes []u8, range matcher.Match) ! {
+fn (mut sink JSONSink['p, 's, W]) record_matches['p, 's](searcher_ &searcher.Searcher, bytes []u8, range matcher.Match) ! {
 	// If printing requires knowing the location of each individual match,
 	// then compute and stored those right now for use later. While this
 	// adds an extra copy for storing the matches, we do amortize the
@@ -658,7 +658,7 @@ fn (mut sink JSONSink[^p, ^s, W]) record_matches[^p, ^s](searcher_ &searcher.Sea
 /// replacement, lazily allocating memory if necessary.
 ///
 /// To access the result of a replacement, use `replacer.replacement()`.
-fn (mut sink JSONSink[^p, ^s, W]) replace[^p, ^s](searcher_ &searcher.Searcher, bytes []u8, range matcher.Match) ! {
+fn (mut sink JSONSink['p, 's, W]) replace['p, 's](searcher_ &searcher.Searcher, bytes []u8, range matcher.Match) ! {
 	sink.replacer.clear()
 	if replacement := (*sink.json.config.replacement.get()) {
 		sink.replacer.replace_all(searcher_, sink.matcher, bytes, range, replacement)!
@@ -666,7 +666,7 @@ fn (mut sink JSONSink[^p, ^s, W]) replace[^p, ^s](searcher_ &searcher.Searcher, 
 }
 
 /// Write the "begin" message.
-fn (mut sink JSONSink[^p, ^s, W]) write_begin_message[^p, ^s]() ! {
+fn (mut sink JSONSink['p, 's, W]) write_begin_message['p, 's]() ! {
 	if sink.begin_printed {
 		return
 	}
@@ -677,7 +677,7 @@ fn (mut sink JSONSink[^p, ^s, W]) write_begin_message[^p, ^s]() ! {
 	sink.begin_printed = true
 }
 
-fn (sink &JSONSink[^p, ^s, W]) path_value[^p, ^s]() ?string {
+fn (sink &JSONSink['p, 's, W]) path_value['p, 's]() ?string {
 	if path := sink.path {
 		// V-specific: the translated message representation owns its path, so
 		// materialize the borrowed sink path at the serialization boundary.
@@ -686,7 +686,7 @@ fn (sink &JSONSink[^p, ^s, W]) path_value[^p, ^s]() ?string {
 	return none
 }
 
-pub fn (mut sink JSONSink[^p, ^s, W]) matched[^b, ^p, ^s](searcher_ &searcher.Searcher, mat &searcher.SinkMatch[^b]) !bool {
+pub fn (mut sink JSONSink['p, 's, W]) matched['b, 'p, 's](searcher_ &searcher.Searcher, mat &searcher.SinkMatch['b]) !bool {
 	sink.match_count_++
 	sink.write_begin_message()!
 	sink.record_matches(searcher_, mat.buffer(), mat.bytes_range_in_buffer())!
@@ -705,7 +705,7 @@ pub fn (mut sink JSONSink[^p, ^s, W]) matched[^b, ^p, ^s](searcher_ &searcher.Se
 	return true
 }
 
-pub fn (mut sink JSONSink[^p, ^s, W]) context[^b, ^p, ^s](searcher_ &searcher.Searcher, ctx &searcher.SinkContext[^b]) !bool {
+pub fn (mut sink JSONSink['p, 's, W]) context['b, 'p, 's](searcher_ &searcher.Searcher, ctx &searcher.SinkContext['b]) !bool {
 	sink.write_begin_message()!
 	sink.json.matches.clear()
 	mut submatches := []SubMatch{}
@@ -727,13 +727,13 @@ pub fn (mut sink JSONSink[^p, ^s, W]) context[^b, ^p, ^s](searcher_ &searcher.Se
 }
 
 // V-specific: this no-op callback completes the translated `Sink` interface.
-pub fn (mut sink JSONSink[^p, ^s, W]) context_break[^p, ^s](searcher_ &searcher.Searcher) !bool {
+pub fn (mut sink JSONSink['p, 's, W]) context_break['p, 's](searcher_ &searcher.Searcher) !bool {
 	_ = sink
 	_ = searcher_
 	return true
 }
 
-pub fn (mut sink JSONSink[^p, ^s, W]) binary_data[^p, ^s](searcher_ &searcher.Searcher, binary_byte_offset u64) !bool {
+pub fn (mut sink JSONSink['p, 's, W]) binary_data['p, 's](searcher_ &searcher.Searcher, binary_byte_offset u64) !bool {
 	if searcher_.binary_detection().quit_byte() != none {
 		if path := sink.path {
 			log.debug('ignoring ${*path}: found binary data at offset ${binary_byte_offset}')
@@ -742,7 +742,7 @@ pub fn (mut sink JSONSink[^p, ^s, W]) binary_data[^p, ^s](searcher_ &searcher.Se
 	return true
 }
 
-pub fn (mut sink JSONSink[^p, ^s, W]) begin[^p, ^s](_searcher &searcher.Searcher) !bool {
+pub fn (mut sink JSONSink['p, 's, W]) begin['p, 's](_searcher &searcher.Searcher) !bool {
 	sink.json.wtr.reset_count()
 	sink.start_time = time.now()
 	sink.match_count_ = 0
@@ -754,7 +754,7 @@ pub fn (mut sink JSONSink[^p, ^s, W]) begin[^p, ^s](_searcher &searcher.Searcher
 	return true
 }
 
-pub fn (mut sink JSONSink[^p, ^s, W]) finish[^p, ^s](_searcher &searcher.Searcher, finish &searcher.SinkFinish) ! {
+pub fn (mut sink JSONSink['p, 's, W]) finish['p, 's](_searcher &searcher.Searcher, finish &searcher.SinkFinish) ! {
 	sink.binary_byte_offset = finish.binary_byte_offset()
 	sink.stats_.add_elapsed(time.since(sink.start_time))
 	sink.stats_.add_searches(1)
@@ -781,7 +781,7 @@ pub fn (mut sink JSONSink[^p, ^s, W]) finish[^p, ^s](_searcher &searcher.Searche
 /// specialize here using a fixed size array without any allocation.
 // V-specific: the translated wire message owns its submatches, so this helper
 // materializes the dynamic representation expected by `Message`.
-fn json_submatches[^a](bytes []u8, matches []matcher.Match, replacement ?Replacement[^a]) []SubMatch {
+fn json_submatches['a](bytes []u8, matches []matcher.Match, replacement ?Replacement['a]) []SubMatch {
 	mut submatches := []SubMatch{cap: matches.len}
 	for i, mat in matches {
 		mut repl := ?[]u8(none)

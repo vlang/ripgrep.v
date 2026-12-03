@@ -163,10 +163,10 @@ fn (mut builder LineBufferBuilder) binary_detection(detection BinaryDetection) &
 // V-specific: dynamic `io.Reader` values with mutable receivers are borrowed
 // here because storing one by value can leave the interface pointing at a
 // dead stack temporary.
-struct LineBufferReader[^r, ^b] {
+struct LineBufferReader['r, 'b] {
 mut:
-	rdr         &^r io.Reader
-	line_buffer &^b LineBuffer
+	rdr         &'r io.Reader
+	line_buffer &'b LineBuffer
 }
 
 /// Create a new buffered reader that reads from `rdr` and uses the given
@@ -174,9 +174,9 @@ mut:
 ///
 /// This does not change the binary detection behavior of the given line
 /// buffer.
-fn LineBufferReader.new[^r, ^b](rdr &^r io.Reader, line_buffer &^b LineBuffer) LineBufferReader[^r, ^b] {
+fn LineBufferReader.new['r, 'b](rdr &'r io.Reader, line_buffer &'b LineBuffer) LineBufferReader['r, 'b] {
 	line_buffer.clear()
-	return LineBufferReader[^r, ^b]{
+	return LineBufferReader['r, 'b]{
 		rdr:         rdr
 		line_buffer: line_buffer
 	}
@@ -188,13 +188,13 @@ fn LineBufferReader.new[^r, ^b](rdr &^r io.Reader, line_buffer &^b LineBuffer) L
 /// correspond to an offset in memory. It is typically used for reporting
 /// purposes. It can also be used for counting the number of bytes that
 /// have been searched.
-fn (rdr &LineBufferReader[^r, ^b]) absolute_byte_offset[^r, ^b]() u64 {
+fn (rdr &LineBufferReader['r, 'b]) absolute_byte_offset['r, 'b]() u64 {
 	return rdr.line_buffer.absolute_byte_offset()
 }
 
 /// If binary data was detected, then this returns the absolute byte offset
 /// at which binary data was initially found.
-fn (rdr &LineBufferReader[^r, ^b]) binary_byte_offset[^r, ^b]() ?u64 {
+fn (rdr &LineBufferReader['r, 'b]) binary_byte_offset['r, 'b]() ?u64 {
 	return rdr.line_buffer.binary_byte_offset()
 }
 
@@ -211,18 +211,18 @@ fn (rdr &LineBufferReader[^r, ^b]) binary_byte_offset[^r, ^b]() ?u64 {
 /// This forwards any errors returned by the underlying reader, and will
 /// also return an error if the buffer must be expanded past its allocation
 /// limit, as governed by the buffer allocation strategy.
-fn (mut rdr LineBufferReader[^r, ^b]) fill[^r, ^b]() !bool {
+fn (mut rdr LineBufferReader['r, 'b]) fill['r, 'b]() !bool {
 	return rdr.line_buffer.fill(mut rdr.rdr)!
 }
 
 /// Return the contents of this buffer.
-fn (rdr &^a LineBufferReader[^r, ^b]) buffer[^a, ^r, ^b]() &^a []u8 {
+fn (rdr &'a LineBufferReader['r, 'b]) buffer['a, 'r, 'b]() &'a []u8 {
 	return rdr.line_buffer.buffer()
 }
 
 /// Consume the number of bytes provided. This must be less than or equal
 /// to the number of bytes returned by `buffer`.
-fn (mut rdr LineBufferReader[^r, ^b]) consume[^r, ^b](amt uint) {
+fn (mut rdr LineBufferReader['r, 'b]) consume['r, 'b](amt uint) {
 	rdr.line_buffer.consume(amt)
 }
 
@@ -299,13 +299,13 @@ fn (lb &LineBuffer) binary_byte_offset() ?u64 {
 }
 
 /// Return the contents of this buffer.
-fn (lb &^a LineBuffer) buffer[^a]() &^a []u8 {
+fn (lb &'a LineBuffer) buffer['a]() &'a []u8 {
 	return &lb.buf[lb.pos..lb.last_lineterm]
 }
 
 /// Return the contents of the free space beyond the end of the buffer as
 /// a mutable slice.
-fn (mut lb ^a LineBuffer) free_buffer[^a]() &^a []u8 {
+fn (mut lb 'a LineBuffer) free_buffer['a]() &'a []u8 {
 	return &lb.buf[lb.end..]
 }
 

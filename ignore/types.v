@@ -97,14 +97,14 @@ assert matcher_.matched('y.cpp', false).is_whitelist()
 /// match any of those selections, then the file path is considered to be
 /// ignored.
 ///
-/// The lifetime `^a` refers to the lifetime of the underlying file type
+/// The lifetime `'a` refers to the lifetime of the underlying file type
 /// definition, which corresponds to the lifetime of the file type matcher.
 ///
 /// V-specific type name: Rust uses `Glob`, but that name is already used by
 /// the translated gitignore matcher in this module.
-pub struct TypesGlob[^a] implements IClone {
+pub struct TypesGlob['a] implements IClone {
 	kind TypesGlobInner
-	def  ?&^a FileTypeDef
+	def  ?&'a FileTypeDef
 }
 
 enum TypesGlobInner {
@@ -112,14 +112,14 @@ enum TypesGlobInner {
 	matched
 }
 
-fn TypesGlob.unmatched[^a]() TypesGlob[^a] {
-	return TypesGlob[^a]{
+fn TypesGlob.unmatched['a]() TypesGlob['a] {
+	return TypesGlob['a]{
 		kind: .unmatched_ignore
 	}
 }
 
-fn TypesGlob.matched[^a](def &^a FileTypeDef) TypesGlob[^a] {
-	return TypesGlob[^a]{
+fn TypesGlob.matched['a](def &'a FileTypeDef) TypesGlob['a] {
+	return TypesGlob['a]{
 		kind: .matched
 		def:  def
 	}
@@ -128,7 +128,7 @@ fn TypesGlob.matched[^a](def &^a FileTypeDef) TypesGlob[^a] {
 /// Return the file type definition that matched, if one exists. A file type
 /// definition always exists when a specific definition matches a file
 /// path.
-pub fn (g &TypesGlob[^a]) file_type_def[^a]() ?&^a FileTypeDef {
+pub fn (g &TypesGlob['a]) file_type_def['a]() ?&'a FileTypeDef {
 	return g.def
 }
 
@@ -144,12 +144,12 @@ pub struct FileTypeDef implements IClone {
 }
 
 /// Return the name of this file type.
-pub fn (def &^a FileTypeDef) name[^a]() &^a string {
+pub fn (def &'a FileTypeDef) name['a]() &'a string {
 	return &def.name_
 }
 
 /// Return the globs used to recognize this file type.
-pub fn (def &^a FileTypeDef) globs[^a]() &^a []string {
+pub fn (def &'a FileTypeDef) globs['a]() &'a []string {
 	return &def.globs_
 }
 
@@ -200,11 +200,11 @@ fn (sel &SelectionDef) is_negated() bool {
 	return sel.kind == .negate
 }
 
-fn (sel &^a SelectionDef) name_ref[^a]() &^a string {
+fn (sel &'a SelectionDef) name_ref['a]() &'a string {
 	return &sel.name
 }
 
-fn (sel &^a SelectionDef) inner_ref[^a]() &^a FileTypeDef {
+fn (sel &'a SelectionDef) inner_ref['a]() &'a FileTypeDef {
 	return &sel.inner
 }
 
@@ -262,7 +262,7 @@ pub fn (types &Types) len() uint {
 /// Return the set of current file type definitions.
 ///
 /// Definitions and globs are sorted.
-pub fn (types &^a Types) definitions[^a]() &^a []FileTypeDef {
+pub fn (types &'a Types) definitions['a]() &'a []FileTypeDef {
 	return &types.defs
 }
 
@@ -272,24 +272,24 @@ pub fn (types &^a Types) definitions[^a]() &^a []FileTypeDef {
 /// The path is considered ignored if it matches a negated file type.
 /// If at least one file type is selected and `path` doesn't match, then
 /// the path is also considered ignored.
-pub fn (types &^a Types) matched[^a](path string, is_dir bool) Match[TypesGlob[^a]] {
+pub fn (types &'a Types) matched['a](path string, is_dir bool) Match[TypesGlob['a]] {
 	// File types don't apply to directories, and we can't do anything
 	// if our glob set is empty.
 	if is_dir || types.set.is_empty() {
-		return Match[TypesGlob[^a]]{}
+		return Match[TypesGlob['a]]{}
 	}
 	// We only want to match against the file name, so extract it.
 	// If one doesn't exist, then we can't match it.
 	name := file_name(path)
 	if name == '' {
 		if types.has_selected {
-			return Match[TypesGlob[^a]]{
+			return Match[TypesGlob['a]]{
 				kind:      .ignore
 				value:     TypesGlob.unmatched()
 				has_value: true
 			}
 		}
-		return Match[TypesGlob[^a]]{}
+		return Match[TypesGlob['a]]{}
 	}
 	// Temporary storage for globs that match. Rust amortizes this allocation
 	// with `regex_automata::Pool`; V has no corresponding reusable pool.
@@ -301,13 +301,13 @@ pub fn (types &^a Types) matched[^a](path string, is_dir bool) Match[TypesGlob[^
 		sel := &types.selections[int(mapping.selection)]
 		glob := TypesGlob.matched(sel.inner_ref())
 		return if sel.is_negated() {
-			Match[TypesGlob[^a]]{
+			Match[TypesGlob['a]]{
 				kind:      .ignore
 				value:     glob
 				has_value: true
 			}
 		} else {
-			Match[TypesGlob[^a]]{
+			Match[TypesGlob['a]]{
 				kind:      .whitelist
 				value:     glob
 				has_value: true
@@ -315,13 +315,13 @@ pub fn (types &^a Types) matched[^a](path string, is_dir bool) Match[TypesGlob[^
 		}
 	}
 	if types.has_selected {
-		return Match[TypesGlob[^a]]{
+		return Match[TypesGlob['a]]{
 			kind:      .ignore
 			value:     TypesGlob.unmatched()
 			has_value: true
 		}
 	}
-	return Match[TypesGlob[^a]]{}
+	return Match[TypesGlob['a]]{}
 }
 
 /// TypesBuilder builds a type matcher from a set of file type definitions and
