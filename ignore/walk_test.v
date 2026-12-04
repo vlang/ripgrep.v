@@ -222,6 +222,10 @@ fn panic_name_comparator(_left &string, _right &string) int {
 	panic('parallel traversal must not invoke sort callbacks')
 }
 
+fn ascending_name_comparator(left &string, right &string) int {
+	return compare_strings(left, right)
+}
+
 fn filter_must_run_once(entry &DirEntry) bool {
 	if entry.err != none {
 		panic('parallel traversal invoked its filter more than once for an entry')
@@ -535,6 +539,52 @@ fn test_max_depth() {
 	mut builder2 := WalkBuilder.new(td.path())
 	builder2.max_depth(uint(2))
 	assert_paths(td.path(), builder2, ['a', 'a/b', 'foo', 'a/foo'])
+}
+
+fn test_skip_handle_is_checked_for_every_entry() {
+	$if windows {
+		// Handles carry no device or inode on Windows, so every file would
+		// compare equal to the skipped one.
+		return
+	}
+	td := tmpdir()
+	defer {
+		td.cleanup()
+	}
+	for name in ['a', 'b', 'c', 'zout'] {
+		wfile(os.join_path(td.path(), name), '')
+	}
+	mut builder := WalkBuilder.new(td.path())
+	builder.skip_value = Handle.from_path(os.join_path(td.path(), 'zout')) or { panic(err.msg()) }
+	builder.has_skip = true
+	// Sorted by name, the skipped file is visited last, after the check has
+	// already run for three other entries.
+	builder.sort_by_file_name(ascending_name_comparator)
+	assert_paths(td.path(), builder, ['a', 'b', 'c'])
+}
+
+fn test_skip_entry_never_skips_a_root_entry() {
+	td := tmpdir()
+	defer {
+		td.cleanup()
+	}
+	path := os.join_path(td.path(), 'zout')
+	wfile(path, '')
+	mut builder := WalkBuilder.new(td.path())
+	builder.skip_value = Handle.from_path(path) or { panic(err.msg()) }
+	builder.has_skip = true
+	mut walk := builder.build()
+	ig := walk.ig_root.clone()
+	child_raw := DirEntryRaw.from_path(1, path, false) or { panic(err.msg()) }
+	child := DirEntry.new_raw(child_raw, none_ignore_error())
+	root_raw := DirEntryRaw.from_path(0, path, false) or { panic(err.msg()) }
+	root := DirEntry.new_raw(root_raw, none_ignore_error())
+	// One level down the file is skipped, so the answer for the root entry
+	// comes from its depth alone.
+	child_skipped := walk.skip_entry(&ig, &child) or { panic(err.msg()) }
+	root_skipped := walk.skip_entry(&ig, &root) or { panic(err.msg()) }
+	assert child_skipped
+	assert !root_skipped
 }
 
 fn test_serial_max_depth_releases_child_ignore_node() {

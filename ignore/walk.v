@@ -1658,11 +1658,8 @@ fn (mut walk Walk) skip_entry(ig &Ignore, ent &DirEntry) !bool {
 	if should_skip_entry_with_scratch(ig, ent, mut walk.gitignore_matches) {
 		return true
 	}
-	if skip := walk.skip {
-		is_stdout := path_equals(ent, &skip)!
-		if is_stdout {
-			return true
-		}
+	if walk.is_skipped_file(ent)! {
+		return true
 	}
 	if max_filesize := walk.max_filesize {
 		if !ent.is_dir() {
@@ -1671,6 +1668,17 @@ fn (mut walk Walk) skip_entry(ig &Ignore, ent &DirEntry) !bool {
 	}
 	if walk.has_filter && !walk.filter(ent) {
 		return true
+	}
+	return false
+}
+
+// V-specific: Rust borrows the handle (`if let Some(ref stdout) = self.skip`).
+// Unwrapping it through `skip_entry`'s `mut` receiver moves it out of the
+// walker instead, so only the first entry would be compared with it. This
+// receiver is not `mut`.
+fn (walk &Walk) is_skipped_file(ent &DirEntry) !bool {
+	if skip := walk.skip {
+		return path_equals(ent, &skip)!
 	}
 	return false
 }

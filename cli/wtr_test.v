@@ -102,11 +102,42 @@ fn test_buffer_writer_prints_separator_between_non_empty_buffers() {
 	two.write('two'.bytes()) or { panic(err.msg()) }
 	wtr.print(&two) or { panic(err.msg()) }
 
+	mut three := wtr.buffer()
+	three.write('three'.bytes()) or { panic(err.msg()) }
+	wtr.print(&three) or { panic(err.msg()) }
+
+	os.fd_close(pipe.write_fd)
+	pipe.write_fd = -1
+	mut out := []u8{len: 32}
+	n := pipe.read(mut out) or { panic(err.msg()) }
+	assert out[..n].bytestr() == 'one--\ntwo--\nthree'
+}
+
+fn test_buffer_writer_prints_nothing_between_buffers_without_separator() {
+	mut pipe := os.pipe() or { panic(err.msg()) }
+	defer {
+		pipe.close()
+	}
+	mut wtr := BufferWriter{
+		color_choice: .never
+		fd:           pipe.write_fd
+		separator:    none
+		printed:      false
+	}
+
+	mut one := wtr.buffer()
+	one.write('one'.bytes()) or { panic(err.msg()) }
+	wtr.print(&one) or { panic(err.msg()) }
+
+	mut two := wtr.buffer()
+	two.write('two'.bytes()) or { panic(err.msg()) }
+	wtr.print(&two) or { panic(err.msg()) }
+
 	os.fd_close(pipe.write_fd)
 	pipe.write_fd = -1
 	mut out := []u8{len: 16}
 	n := pipe.read(mut out) or { panic(err.msg()) }
-	assert out[..n].bytestr() == 'one--two'
+	assert out[..n].bytestr() == 'onetwo'
 }
 
 fn test_buffer_writer_reports_closed_fd_error() {

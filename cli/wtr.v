@@ -167,13 +167,21 @@ pub fn (mut wtr BufferWriter) print(buffer &Buffer) ! {
 		return
 	}
 	if wtr.printed {
-		if sep := wtr.separator {
-			write_all_fd(wtr.fd, sep)!
-		}
+		wtr.write_separator()!
 	}
 	write_all_fd(wtr.fd, buffer.bytes)!
 	wtr.printed = true
 	flush_stdout()
+}
+
+// V-specific: Rust borrows the separator (`if let Some(ref sep)`). Unwrapping
+// it through `print`'s `mut` receiver moves it out of the writer instead, so
+// only the first separator would be written. This receiver is not `mut`.
+fn (wtr &BufferWriter) write_separator() ! {
+	if sep := wtr.separator {
+		write_all_fd(wtr.fd, sep)!
+		write_all_fd(wtr.fd, '\n'.bytes())!
+	}
 }
 
 /// Returns the contents of this buffer.

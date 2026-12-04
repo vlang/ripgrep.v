@@ -87,3 +87,34 @@ fn test_parse_respects_stop_and_unknown_relaxed() {
 	assert fm.no_matches() == ['--unknown']
 	assert fm.handled_positions() == [0]
 }
+
+fn test_parse_without_stop_goes_past_an_empty_argument() {
+	mut fm := FlagMapper{
+		config: ParseConfig{
+			style: .short_long
+			mode:  .relaxed
+		}
+		input:  ['', '--help']
+	}
+	fm.parse_defs(schema_defs_for_test()) or { panic(err.msg()) }
+	parsed := fm.parsed_flags()
+	assert parsed.len == 1
+	assert parsed[0].field_name == 'help'
+}
+
+fn test_parse_respects_stop_on_every_parse() {
+	mut fm := FlagMapper{
+		config: ParseConfig{
+			style: .short_long
+			mode:  .relaxed
+			stop:  '--'
+		}
+		input:  ['--help', '--', '-A5']
+	}
+	mut counts := []int{}
+	for _ in 0 .. 3 {
+		fm.parse_defs(schema_defs_for_test()) or { panic(err.msg()) }
+		counts << fm.parsed_flags().len
+	}
+	assert counts == [1, 1, 1]
+}
