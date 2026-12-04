@@ -475,7 +475,7 @@ pub fn (mut reader CommandReader) close() ! {
 // remembered error. This receiver is not `mut`.
 fn (reader &CommandReader) remembered_close_error() ! {
 	if msg := reader.close_error {
-		return error(msg)
+		return error(msg.clone())
 	}
 }
 

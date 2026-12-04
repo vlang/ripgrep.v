@@ -525,8 +525,8 @@ fn test_max_depth() {
 	wfile(os.join_path(td.path(), 'a/b/foo'), '')
 	wfile(os.join_path(td.path(), 'a/b/c/foo'), '')
 
-	assert_paths(td.path(), WalkBuilder.new(td.path()), ['a', 'a/b', 'a/b/c', 'foo', 'a/foo',
-		'a/b/foo', 'a/b/c/foo'])
+	assert_paths(td.path(), WalkBuilder.new(td.path()), ['a', 'a/b', 'a/b/c', 'foo', 'a/foo', 'a/b/foo',
+		'a/b/c/foo'])
 
 	mut builder0 := WalkBuilder.new(td.path())
 	builder0.max_depth(uint(0))
@@ -617,8 +617,8 @@ fn test_min_depth() {
 	wfile(os.join_path(td.path(), 'a/b/foo'), '')
 	wfile(os.join_path(td.path(), 'a/b/c/foo'), '')
 
-	assert_paths(td.path(), WalkBuilder.new(td.path()), ['a', 'a/b', 'a/b/c', 'foo', 'a/foo',
-		'a/b/foo', 'a/b/c/foo'])
+	assert_paths(td.path(), WalkBuilder.new(td.path()), ['a', 'a/b', 'a/b/c', 'foo', 'a/foo', 'a/b/foo',
+		'a/b/c/foo'])
 
 	mut builder0 := WalkBuilder.new(td.path())
 	builder0.min_depth(uint(0))

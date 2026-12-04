@@ -9,10 +9,10 @@ struct TestSchema {
 
 fn schema_defs_for_test() []FlagDef {
 	return [
-		FlagDef{field_name: 'after' long_name: 'after-context' short_name: 'A' takes_arg: true},
-		FlagDef{field_name: 'help' long_name: 'help' short_name: 'h' takes_arg: false},
-		FlagDef{field_name: 'regexp' long_name: 'regexp' short_name: 'e' takes_arg: true},
-		FlagDef{field_name: 'unres' long_name: 'unres' short_name: 'u' takes_arg: false},
+		FlagDef{ field_name: 'after', long_name: 'after-context', short_name: 'A', takes_arg: true },
+		FlagDef{ field_name: 'help', long_name: 'help', short_name: 'h', takes_arg: false },
+		FlagDef{ field_name: 'regexp', long_name: 'regexp', short_name: 'e', takes_arg: true },
+		FlagDef{ field_name: 'unres', long_name: 'unres', short_name: 'u', takes_arg: false },
 	]
 }
 
