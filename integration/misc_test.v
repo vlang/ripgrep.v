@@ -1032,7 +1032,7 @@ fn test_misc_compressed_uncompress() {
 	dir.create_bytes('sherlock.Z', test_data_bytes('sherlock.Z'))
 	cmd.args(['-z', 'Sherlock', 'sherlock.Z'])
 
-	expected := '    For the Doctor Watsons of this world, as opposed to the Sherlock
+	expected := 'For the Doctor Watsons of this world, as opposed to the Sherlock
 be, to a very large extent, the result of luck. Sherlock Holmes
 '
 	eqnice(expected, cmd.stdout())

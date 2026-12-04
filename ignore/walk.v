@@ -4,7 +4,6 @@ import os
 import runtime
 import sync
 import sync.stdatomic
-
 import time
 
 $if !windows {
@@ -33,27 +32,27 @@ fn followed_path_info(path string) !os.Stat {
 struct StdinEntry {}
 
 struct DirEntryRaw implements IClone {
-	mut:
+mut:
 	// V strings are length-delimited byte strings. On Unix this preserves the
 	// same arbitrary non-NUL path bytes represented by Rust's `OsStr`.
-	path              string
-	file_name_value   string
-	ty                os.FileType
-	follow_link       bool
-	depth             uint
-	metadata_value    os.Stat
-	ino_value         u64
+	path            string
+	file_name_value string
+	ty              os.FileType
+	follow_link     bool
+	depth           uint
+	metadata_value  os.Stat
+	ino_value       u64
 }
 
 fn (raw &DirEntryRaw) clone() DirEntryRaw {
 	return DirEntryRaw{
-		path:              raw.path.clone()
-		file_name_value:   raw.file_name_value.clone()
-		ty:                raw.ty
-		follow_link:       raw.follow_link
-		depth:             raw.depth
-		metadata_value:    raw.metadata_value
-		ino_value:         raw.ino_value
+		path:            raw.path.clone()
+		file_name_value: raw.file_name_value.clone()
+		ty:              raw.ty
+		follow_link:     raw.follow_link
+		depth:           raw.depth
+		metadata_value:  raw.metadata_value
+		ino_value:       raw.ino_value
 	}
 }
 
@@ -66,10 +65,10 @@ struct DirChild implements IClone {
 
 fn (child &DirChild) clone() DirChild {
 	return DirChild{
-		name: child.name.clone()
-		ty: child.ty
+		name:     child.name.clone()
+		ty:       child.ty
 		has_type: child.has_type
-		ino: child.ino
+		ino:      child.ino
 	}
 }
 
@@ -272,13 +271,13 @@ fn DirEntryRaw.from_path(depth uint, path string, link bool) !DirEntryRaw {
 	ty := entry_file_type_from_os(info.get_filetype())
 	name := file_name(path)
 	return DirEntryRaw{
-		path:              path.to_owned()
-		file_name_value:   if name == '' { path.to_owned() } else { name.to_owned() }
-		ty:                ty
-		follow_link:       link
-		depth:             depth
-		metadata_value:    info
-		ino_value:         info.inode
+		path:            path.to_owned()
+		file_name_value: if name == '' { path.to_owned() } else { name.to_owned() }
+		ty:              ty
+		follow_link:     link
+		depth:           depth
+		metadata_value:  info
+		ino_value:       info.inode
 	}
 }
 
@@ -300,13 +299,13 @@ fn DirEntryRaw.from_child(depth uint, parent_path string, name string) !DirEntry
 fn DirEntryRaw.from_child_known(depth uint, parent_path string, name string, ty os.FileType, ino u64) DirEntryRaw {
 	path := join_child_path(parent_path, name)
 	return DirEntryRaw{
-		path:              path
-		file_name_value:   name.to_owned()
-		ty:                ty
-		follow_link:       false
-		depth:             depth
-		metadata_value:    os.Stat{}
-		ino_value:         ino
+		path:            path
+		file_name_value: name.to_owned()
+		ty:              ty
+		follow_link:     false
+		depth:           depth
+		metadata_value:  os.Stat{}
+		ino_value:       ino
 	}
 }
 
@@ -400,9 +399,9 @@ pub type FilterFn = fn (&DirEntry) bool
 /// [`ParallelVisitorFactory::create`]. Teardown when traversal finishes is
 /// implemented by the V-specific `free` ownership hook.
 pub interface ParallelVisitor {
-mut:
 	/// Receives files and directories for the current thread. This is called
 	/// once for every directory entry visited by traversal.
+mut:
 	visit(entry WalkResult) WalkState
 	// V-specific ownership hook for visitor boxes returned by a factory.
 	free()
@@ -413,8 +412,8 @@ mut:
 /// visitor returned from each builder is then called for every directory
 /// entry.
 pub interface ParallelVisitorFactory {
-mut:
 	/// Create per-thread `ParallelVisitor`s for `WalkParallel`.
+mut:
 	create() ParallelVisitor
 }
 
@@ -445,9 +444,9 @@ pub:
 
 fn (handle &Handle) clone() Handle {
 	return Handle{
-		path: handle.path.clone()
-		dev: handle.dev
-		ino: handle.ino
+		path:      handle.path.clone()
+		dev:       handle.dev
+		ino:       handle.ino
 		is_stdout: handle.is_stdout
 	}
 }
@@ -542,8 +541,8 @@ fn stdout_handle() (bool, Handle) {
 /// iterator.
 pub struct WalkBuilder implements IClone {
 mut:
-	paths            []string
-	ig_builder       IgnoreBuilder
+	paths      []string
+	ig_builder IgnoreBuilder
 	// V-specific: the ownership frontend cannot inspect an optional field on a
 	// borrowed builder without consuming it, so these three `Option` fields use
 	// an explicit presence bit until optional borrowed-field reads are supported.
@@ -558,8 +557,8 @@ mut:
 	threads_value          uint
 	// V-specific: same optional borrowed-field limitation as the numeric
 	// options above.
-	skip_value       Handle
-	has_skip         bool
+	skip_value Handle
+	has_skip   bool
 	// V-specific: Rust stores callback slots as `Option<Fn>`. The port keeps
 	// function pointers with explicit presence bits because optional function
 	// fields are not reliable in the current ownership frontend.
@@ -579,9 +578,9 @@ mut:
 	///
 	/// When `None`, the CWD is fetched from `std::env::current_dir()`. If
 	/// that fails, then global gitignores are ignored (an error is logged).
-	cwd_mutex        &sync.Mutex
-	cwd_initialized  bool
-	cwd_value        string
+	cwd_mutex       &sync.Mutex
+	cwd_initialized bool
+	cwd_value       string
 }
 
 /// Create a new builder for a recursive directory iterator for the
@@ -592,11 +591,11 @@ mut:
 /// `Walk` values.
 pub fn WalkBuilder.new(path string) WalkBuilder {
 	return WalkBuilder{
-		paths:            [path.to_owned()]
-		ig_builder:       IgnoreBuilder.new()
-		cwd_mutex:        sync.new_mutex()
-		cwd_initialized:  false
-		cwd_value:        ''.to_owned()
+		paths:           [path.to_owned()]
+		ig_builder:      IgnoreBuilder.new()
+		cwd_mutex:       sync.new_mutex()
+		cwd_initialized: false
+		cwd_value:       ''.to_owned()
 	}
 }
 
@@ -1033,31 +1032,31 @@ fn (builder &'a WalkBuilder) get_or_set_current_dir['a]() &'a string {
 /// and precedence is explained in the documentation for `WalkBuilder`.
 pub struct Walk {
 mut:
-	paths            []string
-	root_index       int
-	pending          []WalkResult
-	pending_index    int
-	stack            []WalkFrame
-	ig_root          Ignore
-	ig               Ignore
-	max_filesize     ?u64
-	skip             ?Handle
+	paths         []string
+	root_index    int
+	pending       []WalkResult
+	pending_index int
+	stack         []WalkFrame
+	ig_root       Ignore
+	ig            Ignore
+	max_filesize  ?u64
+	skip          ?Handle
 	// V-specific: see `WalkBuilder.filter`.
-	filter           FilterFn = unsafe { nil }
-	has_filter       bool
-	min_depth        ?uint
-	max_depth        ?uint
-	follow_links     bool
-	same_file_system bool
-	sort_by_name     NameComparator = unsafe { nil }
-	has_sort_by_name bool
-	sort_by_path     PathComparator = unsafe { nil }
-	has_sort_by_path bool
+	filter            FilterFn = unsafe { nil }
+	has_filter        bool
+	min_depth         ?uint
+	max_depth         ?uint
+	follow_links      bool
+	same_file_system  bool
+	sort_by_name      NameComparator = unsafe { nil }
+	has_sort_by_name  bool
+	sort_by_path      PathComparator = unsafe { nil }
+	has_sort_by_path  bool
 	gitignore_matches []uint
 }
 
 struct WalkFrame implements IClone {
-	mut:
+mut:
 	parent_path     string
 	parent_depth    uint
 	ig              Ignore
@@ -1069,12 +1068,12 @@ struct WalkFrame implements IClone {
 
 fn (frame &WalkFrame) clone() WalkFrame {
 	return WalkFrame{
-		parent_path: frame.parent_path.clone()
-		parent_depth: frame.parent_depth
-		ig: frame.ig.clone()
-		children: frame.children.clone()
-		next_index: frame.next_index
-		root_device: frame.root_device
+		parent_path:     frame.parent_path.clone()
+		parent_depth:    frame.parent_depth
+		ig:              frame.ig.clone()
+		children:        frame.children.clone()
+		next_index:      frame.next_index
+		root_device:     frame.root_device
 		has_root_device: frame.has_root_device
 	}
 }
@@ -1658,11 +1657,8 @@ fn (mut walk Walk) skip_entry(ig &Ignore, ent &DirEntry) !bool {
 	if should_skip_entry_with_scratch(ig, ent, mut walk.gitignore_matches) {
 		return true
 	}
-	if skip := walk.skip {
-		is_stdout := path_equals(ent, &skip)!
-		if is_stdout {
-			return true
-		}
+	if walk.is_skipped_file(ent)! {
+		return true
 	}
 	if max_filesize := walk.max_filesize {
 		if !ent.is_dir() {
@@ -1671,6 +1667,17 @@ fn (mut walk Walk) skip_entry(ig &Ignore, ent &DirEntry) !bool {
 	}
 	if walk.has_filter && !walk.filter(ent) {
 		return true
+	}
+	return false
+}
+
+// V-specific: Rust borrows the handle (`if let Some(ref stdout) = self.skip`).
+// Unwrapping it through `skip_entry`'s `mut` receiver moves it out of the
+// walker instead, so only the first entry would be compared with it. This
+// receiver is not `mut`.
+fn (walk &Walk) is_skipped_file(ent &DirEntry) !bool {
+	if skip := walk.skip {
+		return path_equals(ent, &skip)!
 	}
 	return false
 }
@@ -1694,8 +1701,8 @@ pub struct WalkParallel implements IClone {
 	threads          uint
 	skip             ?Handle
 	// V-specific: see `WalkBuilder.filter`.
-	filter           FilterFn = unsafe { nil }
-	has_filter       bool
+	filter     FilterFn = unsafe { nil }
+	has_filter bool
 }
 
 pub fn (wp &WalkParallel) clone() WalkParallel {
@@ -1716,17 +1723,17 @@ pub fn (wp &WalkParallel) clone() WalkParallel {
 		skip = value.clone()
 	}
 	return WalkParallel{
-		paths: wp.paths.clone()
-		ig_root: wp.ig_root.clone()
-		max_filesize: max_filesize
-		max_depth: max_depth
-		min_depth: min_depth
-		follow_links: wp.follow_links
+		paths:            wp.paths.clone()
+		ig_root:          wp.ig_root.clone()
+		max_filesize:     max_filesize
+		max_depth:        max_depth
+		min_depth:        min_depth
+		follow_links:     wp.follow_links
 		same_file_system: wp.same_file_system
-		threads: wp.threads
-		skip: skip
-		filter: wp.filter
-		has_filter: wp.has_filter
+		threads:          wp.threads
+		skip:             skip
+		filter:           wp.filter
+		has_filter:       wp.has_filter
 	}
 }
 
@@ -1904,7 +1911,6 @@ fn (wp &WalkParallel) initial_work(mut visitor ParallelVisitor) []WalkStealingWo
 	return initial
 }
 
-
 fn (wp &WalkParallel) new_walk() Walk {
 	mut max_filesize := ?u64(none)
 	if value := wp.max_filesize {
@@ -1968,10 +1974,10 @@ struct WalkStealingWork implements IClone {
 
 fn (work &WalkStealingWork) clone() WalkStealingWork {
 	return WalkStealingWork{
-		entry: work.entry.clone()
-		ig: work.ig.clone()
-		is_root: work.is_root
-		root_device: work.root_device
+		entry:           work.entry.clone()
+		ig:              work.ig.clone()
+		is_root:         work.is_root
+		root_device:     work.root_device
 		has_root_device: work.has_root_device
 	}
 }

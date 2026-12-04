@@ -299,12 +299,22 @@ fn (mut fm FlagMapper) parse_short_arg(arg string, pos int) !bool {
 	return true
 }
 
+// V-specific: unwrapping `config.stop` through `parse_registered_flags`'s `mut`
+// receiver moves it out of the mapper, so only the first parse would stop at
+// it. This receiver is not `mut`.
+fn (fm &FlagMapper) configured_stop() ?string {
+	if stop := fm.config.stop {
+		return stop.clone()
+	}
+	return none
+}
+
 fn (mut fm FlagMapper) parse_registered_flags() ! {
 	start := int(fm.config.skip)
 	mut stop := ''
 	mut has_stop := false
-	if configured_stop := fm.config.stop {
-		stop = configured_stop.clone()
+	if configured_stop := fm.configured_stop() {
+		stop = configured_stop
 		has_stop = true
 	}
 	mut i := start

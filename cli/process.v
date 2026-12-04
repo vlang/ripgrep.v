@@ -428,11 +428,11 @@ pub fn CommandReader.new(command &Command) !CommandReader {
 /// if your code always calls `read` to EOF, as `read` takes care of
 /// calling `close` in this case.
 ///
+/// V-specific: when the call that closed the reader returned an error, every
+/// later call returns that error again.
 pub fn (mut reader CommandReader) close() ! {
 	if reader.closed {
-		if msg := reader.close_error {
-			return error(msg)
-		}
+		reader.remembered_close_error()!
 		return
 	}
 	reader.closed = true
@@ -468,6 +468,15 @@ pub fn (mut reader CommandReader) close() ! {
 	msg := err.msg()
 	reader.close_error = msg.to_owned()
 	return error(msg)
+}
+
+// V-specific: unwrapping `close_error` through `close`'s `mut` receiver moves
+// it out of the reader, so only the first later `close` would report the
+// remembered error. This receiver is not `mut`.
+fn (reader &CommandReader) remembered_close_error() ! {
+	if msg := reader.close_error {
+		return error(msg.clone())
+	}
 }
 
 fn (mut reader CommandReader) drop() {

@@ -120,6 +120,104 @@ fn test_command_reader_search_read_then_close_reports_stderr() {
 	panic('expected gzip stderr error')
 }
 
+fn test_command_reader_closed_with_error_reports_it_every_time() {
+	// No child process, so this also runs on Windows.
+	mut rdr := CommandReader{
+		closed:      true
+		close_error: 'problem'
+	}
+	mut messages := []string{}
+	for _ in 0 .. 3 {
+		mut message := 'no error'
+		rdr.close() or { message = err.msg() }
+		messages << message
+	}
+	assert messages == ['problem', 'problem', 'problem']
+}
+
+fn test_command_reader_closed_without_error_reports_nothing() {
+	mut rdr := CommandReader{
+		closed: true
+	}
+	for _ in 0 .. 3 {
+		rdr.close() or { panic('close of a cleanly closed reader failed: ${err.msg()}') }
+	}
+}
+
+fn test_command_reader_close_reports_remembered_error_every_time() {
+	$if windows {
+		return
+	}
+	mut cmd := Command.new('sh')
+	cmd.args(['-c', 'printf problem >&2; exit 7'])
+	mut rdr := CommandReader.new(cmd) or { panic(err.msg()) }
+	mut buf := []u8{len: 16}
+	for {
+		rdr.read_for_search(mut buf) or {
+			if err is io.Eof {
+				break
+			}
+			panic(err.msg())
+		}
+	}
+	mut messages := []string{}
+	for _ in 0 .. 3 {
+		mut message := 'no error'
+		rdr.close() or { message = err.msg() }
+		messages << message
+	}
+	for message in messages {
+		assert message.contains('problem'), 'close results: ${messages}'
+	}
+}
+
+fn test_command_reader_close_after_eof_reports_failure_with_empty_stderr() {
+	$if windows {
+		return
+	}
+	mut cmd := Command.new('sh')
+	cmd.args(['-c', 'exit 7'])
+	mut rdr := CommandReader.new(cmd) or { panic(err.msg()) }
+	mut buf := []u8{len: 16}
+	for {
+		rdr.read_for_search(mut buf) or {
+			if err is io.Eof {
+				break
+			}
+			panic(err.msg())
+		}
+	}
+	rdr.close() or {
+		assert err.msg() == '<stderr is empty>'
+		return
+	}
+	panic('expected an error for a failed command that wrote nothing to stderr')
+}
+
+fn open_fd_count() int {
+	return (os.ls('/proc/self/fd') or { panic(err.msg()) }).len
+}
+
+fn test_command_reader_close_releases_child_pipes() {
+	$if !linux {
+		return
+	}
+	for script in ['exit 0', 'printf problem >&2; exit 7'] {
+		before := open_fd_count()
+		for _ in 0 .. 8 {
+			mut cmd := Command.new('sh')
+			cmd.args(['-c', script.clone()])
+			mut rdr := CommandReader.new(cmd) or { panic(err.msg()) }
+			mut buf := []u8{len: 16}
+			for {
+				rdr.read_for_search(mut buf) or { break }
+			}
+			rdr.close() or {}
+		}
+		assert open_fd_count() == before, 'descriptors left open after `${script}`'
+	}
+}
+
 fn test_command_reader_search_read_pointer_then_close_reports_stderr() {
 	$if windows {
 		return
